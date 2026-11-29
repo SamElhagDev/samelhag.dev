@@ -4,12 +4,47 @@
 (function () {
     'use strict';
 
+    // ── Theme colours for canvas code ──
+    // Canvas drawing cannot use var(--…), so the scripts ask for the token instead of repeating its
+    // hex value. The tokens are defined once, in :root in app.css.
+    var tokenCache = {};
+    function token(name) {
+        if (!(name in tokenCache)) {
+            tokenCache[name] = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+        return tokenCache[name];
+    }
+    function hexRgb(hex) {
+        hex = hex.replace('#', '');
+        return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); });
+    }
+    // A token name (--bc-…) or a literal #rrggbb, as [r, g, b].
+    function rgb(color) {
+        return hexRgb(color.charAt(0) === '#' ? color : token(color));
+    }
+    window.siteTheme = {
+        color: token,
+        // The token at the given opacity, e.g. rgba('--bc-accent', 0.06).
+        rgba: function (name, alpha) { return 'rgba(' + rgb(name).join(', ') + ', ' + alpha + ')'; },
+        // A blend of two tokens (t = 0 gives the first, 1 the second); either may be '#ffffff' or '#000000'.
+        mix: function (a, b, t) {
+            var ca = rgb(a), cb = rgb(b);
+            return '#' + ca.map(function (v, i) {
+                return Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, '0');
+            }).join('');
+        }
+    };
+
+    /** The nearest ancestor of the event target matching selector, or null. */
+    function closestTo(e, selector) {
+        return e.target instanceof Element ? e.target.closest(selector) : null;
+    }
+
     // ── Skip link ──
     // With <base href="/">, a bare "#main-content" link resolves to the home page, so intercept it
     // in the capture phase (ahead of Blazor's navigation) and move focus into <main> directly.
     document.addEventListener('click', function (e) {
-        var link = e.target && e.target.closest ? e.target.closest('a.skip-link') : null;
-        var main = link ? document.getElementById('main-content') : null;
+        var main = closestTo(e, 'a.skip-link') ? document.getElementById('main-content') : null;
         if (!main) return;
         e.preventDefault();
         e.stopPropagation();
@@ -20,12 +55,17 @@
     var DRAWER_MS = 200;
     var drawerOpen = false;
 
+    /** @param {string} selector */
+    function element(selector) {
+        return /** @type {HTMLElement | null} */ (document.querySelector(selector));
+    }
+
     function drawerParts() {
         return {
             drawer: document.getElementById('site-drawer'),
-            backdrop: document.querySelector('.drawer-backdrop'),
-            toggle: document.querySelector('[data-drawer-open]'),
-            background: [document.querySelector('.site-header'), document.querySelector('.site-shell')],
+            backdrop: element('.drawer-backdrop'),
+            toggle: element('[data-drawer-open]'),
+            background: [element('.site-header'), element('.site-shell')],
         };
     }
 
@@ -40,7 +80,7 @@
         // Let the un-hidden elements lay out once so the slide-in transition runs.
         requestAnimationFrame(function () {
             document.documentElement.classList.add('drawer-is-open');
-            var close = p.drawer.querySelector('[data-drawer-close]');
+            var close = /** @type {HTMLElement | null} */ (p.drawer.querySelector('[data-drawer-close]'));
             if (close) close.focus();
         });
     }
@@ -62,11 +102,10 @@
     }
 
     document.addEventListener('click', function (e) {
-        if (!e.target || !e.target.closest) return;
-        if (e.target.closest('[data-drawer-open]')) { openDrawer(); return; }
-        if (e.target.closest('[data-drawer-close]')) { closeDrawer(true); return; }
+        if (closestTo(e, '[data-drawer-open]')) { openDrawer(); return; }
+        if (closestTo(e, '[data-drawer-close]')) { closeDrawer(true); return; }
         // Following a link inside the drawer closes it; focus then moves to the new page's h1.
-        if (drawerOpen && e.target.closest('#site-drawer a')) closeDrawer(false);
+        if (drawerOpen && closestTo(e, '#site-drawer a')) closeDrawer(false);
     });
 
     document.addEventListener('keydown', function (e) {
@@ -77,7 +116,7 @@
     // Moves focus to the new page's h1 so screen readers announce it (what FocusOnNavigate does for
     // interactive routing). Programmatic focus targets get tabindex=-1 and no visible ring (app.css).
     function focusHeading() {
-        var h1 = document.querySelector('#main-content h1');
+        var h1 = element('#main-content h1');
         if (!h1) return;
         if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
         h1.focus({ preventScroll: true });
@@ -138,7 +177,7 @@
     function renderMath() {
         return loadKatex()
             .then(function () {
-                renderMathInElement(document.getElementById('main-content') || document.body, {
+                window.renderMathInElement(document.getElementById('main-content') || document.body, {
                     delimiters: [
                         { left: '$$', right: '$$', display: true },
                         { left: '$', right: '$', display: false }

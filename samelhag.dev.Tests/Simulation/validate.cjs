@@ -1,11 +1,11 @@
 // Checks the heat transfer solver against the reference values quoted on /heatsimulation and
 // /projects/heat-transfer. If this fails, either the solver regressed or those pages need new numbers.
 //
-//   node tests/simulation/validate.cjs
+//   node samelhag.dev.Tests/Simulation/validate.cjs
 'use strict';
 
 const path = require('path');
-const sim = require(path.join(__dirname, '..', '..', 'samelhag.dev', 'wwwroot', 'js', 'heatSimulation.js'));
+const sim = require(path.join(__dirname, '..', '..', 'samelhag.dev', 'wwwroot', 'js', 'heat-physics.js'));
 
 let failures = 0;
 function check(name, actual, expected, tolerance) {

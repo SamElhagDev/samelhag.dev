@@ -22,9 +22,9 @@
             <nav aria-label="Footer">
                 <h2 class="footer-heading">Navigate</h2>
                 <ul class="footer-links" role="list">
-                    @foreach (var item in SiteInfo.Navigation)
+                    @foreach (var item in SitePages.Navigation)
                     {
-                        <li><a href="@item.Href">@item.Label</a></li>
+                        <li><a href="@item.Path">@item.Title</a></li>
                     }
                 </ul>
             </nav>

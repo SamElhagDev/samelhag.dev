@@ -1,43 +1,25 @@
-// Global state to track if maze is already running
-window._mazeBackgroundInitialized = window._mazeBackgroundInitialized || false;
-window._mazeAnimationId = window._mazeAnimationId || null;
-window._mazeIntervalId = window._mazeIntervalId || null;
-window._mazeCanvas = window._mazeCanvas || null;
+// Decorative maze behind every page. App.razor marks the canvas data-permanent, so it survives
+// enhanced navigation and this script runs once per full page load; drawFrame re-binds if the
+// element is ever replaced anyway.
+(function () {
+  'use strict';
 
-// Each (re)initialisation installs its own start/stop here, so the reduced-motion listener below
-// always drives the live instance.
-window.mazeBackground = window.mazeBackground || { controller: null };
+  var animationId = null;   // pending requestAnimationFrame, or null when still
+  var controller = null;    // { start, stop } of the running instance
 
-// Honour a change to the reduced-motion preference while the page is open.
-if (window.matchMedia) {
-  var _mazeMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var _mazeOnMotionChange = function () {
-    if (window.mazeBackground.controller) window.mazeBackground.controller.start();
-  };
-  if (_mazeMotionQuery.addEventListener) _mazeMotionQuery.addEventListener('change', _mazeOnMotionChange);
-  else if (_mazeMotionQuery.addListener) _mazeMotionQuery.addListener(_mazeOnMotionChange);
-}
+  // Honour a change to the reduced-motion preference while the page is open.
+  if (window.matchMedia) {
+    var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var onMotionChange = function () { if (controller) controller.start(); };
+    if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+    else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+  }
 
 function initMazeBackground() {
-  var canvas = document.getElementById('bg');
+  var canvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById('bg'));
   if (!canvas) {
     setTimeout(initMazeBackground, 100);
     return;
-  }
-
-  // If already running on this exact canvas element, skip
-  if (window._mazeBackgroundInitialized && window._mazeCanvas === canvas) {
-    return;
-  }
-
-  // Canvas was replaced by Blazor navigation — tear down old instance
-  if (window._mazeAnimationId) {
-    cancelAnimationFrame(window._mazeAnimationId);
-    window._mazeAnimationId = null;
-  }
-  if (window._mazeIntervalId) {
-    clearInterval(window._mazeIntervalId);
-    window._mazeIntervalId = null;
   }
 
   var ctx = canvas.getContext('2d');
@@ -46,21 +28,30 @@ function initMazeBackground() {
     return;
   }
 
-  window._mazeCanvas = canvas;
-  window._mazeBackgroundInitialized = true;
 
-  var W, H, time = 0;
+  /** @type {number} */ var W;
+  /** @type {number} */ var H;
+  var time = 0;
   var DPR = Math.min(window.devicePixelRatio || 1, 2);
   var CELL = 50;
 
+  // From the CSS tokens (window.siteTheme, in site-interop.js), plus four in-between shades of copper.
+  var theme = window.siteTheme;
   var palette = {
-    bg: '#0e0c0a',
-    gridNode: 'rgba(200, 116, 60, 0.06)',
-    particle: ['#c8743c','#e0925a','#a95b2a','#a89070','#d9844a','#b8692f','#e39a66','#8f4f25'],
-    glow: ['rgba(200, 116, 60,0.02)','rgba(169, 91, 42,0.015)','rgba(168,144,112,0.01)'],
+    bg: theme.color('--bc-bg-deep'),
+    mazeLine: theme.rgba('--bc-accent', 0.06),
+    mazeNode: theme.rgba('--bc-accent', 0.07),
+    particle: [
+      theme.color('--bc-accent'), theme.color('--bc-accent-light'), theme.color('--bc-accent-deep'),
+      theme.color('--bc-text-secondary'),
+      theme.mix('--bc-accent', '--bc-accent-light', 0.5), theme.mix('--bc-accent', '--bc-accent-deep', 0.5),
+      theme.mix('--bc-accent-light', '#ffffff', 0.1), theme.mix('--bc-accent-deep', '#000000', 0.15)
+    ],
+    glow: [theme.rgba('--bc-accent', 0.02), theme.rgba('--bc-accent-deep', 0.015), theme.rgba('--bc-text-secondary', 0.01)],
   };
 
   var cols = 0, rows = 0;
+  /** @type {{ right: boolean, down: boolean, visited: boolean }[][] | null} */
   var maze = null;
   var adj = {};
   var particles = [];
@@ -180,7 +171,7 @@ function initMazeBackground() {
   function drawMaze() {
     if (!maze) return;
     ctx.lineWidth = 0.8;
-    ctx.strokeStyle = 'rgba(200, 116, 60, 0.06)';
+    ctx.strokeStyle = palette.mazeLine;
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var x = c * CELL, y = r * CELL;
@@ -192,7 +183,7 @@ function initMazeBackground() {
       for (var c = 0; c < cols; c++) {
         var conns = (adj[nodeKey(r,c)] || []).length;
         if (conns >= 2) {
-          ctx.fillStyle = 'rgba(200, 116, 60, 0.07)';
+          ctx.fillStyle = palette.mazeNode;
           ctx.beginPath(); ctx.arc(c * CELL, r * CELL, 2, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -340,18 +331,18 @@ function initMazeBackground() {
 
   function rebuildAll() {
     buildMaze();
-    for (var i = 0; i < particles.length; i++) { var np = makeParticle(); for (var k in np) particles[i][k] = np[k]; pickNext(particles[i]); }
-    for (var i = 0; i < pulses.length; i++) { var np = makePulse(); for (var k in np) pulses[i][k] = np[k]; }
+    // Reset in place, keeping the same objects (and so the same counts).
+    for (var i = 0; i < particles.length; i++) { Object.assign(particles[i], makeParticle()); pickNext(particles[i]); }
+    for (var i = 0; i < pulses.length; i++) Object.assign(pulses[i], makePulse());
   }
 
   // Paints one frame, first self-healing the canvas if Blazor replaced or reset it.
   function drawFrame() {
     // Self-heal: detect if Blazor replaced the canvas element
-    var liveCanvas = document.getElementById('bg');
+    var liveCanvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById('bg'));
     if (liveCanvas && liveCanvas !== canvas) {
       canvas = liveCanvas;
       ctx = canvas.getContext('2d');
-      window._mazeCanvas = canvas;
       doResize(true);
       rebuildAll();
     }
@@ -381,7 +372,7 @@ function initMazeBackground() {
   }
 
   function animate(currentTime) {
-    window._mazeAnimationId = requestAnimationFrame(animate);
+    animationId = requestAnimationFrame(animate);
 
     // Throttle to target FPS
     if (currentTime - lastFrameTime < frameInterval) return;
@@ -392,9 +383,9 @@ function initMazeBackground() {
   }
 
   function stop() {
-    if (window._mazeAnimationId) {
-      cancelAnimationFrame(window._mazeAnimationId);
-      window._mazeAnimationId = null;
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
     }
   }
 
@@ -405,41 +396,28 @@ function initMazeBackground() {
       drawFrame();
       return;
     }
-    window._mazeAnimationId = requestAnimationFrame(animate);
+    animationId = requestAnimationFrame(animate);
   }
 
-  window.mazeBackground.controller = { start: start, stop: stop };
+  controller = { start: start, stop: stop };
   start();
 
-  // Store interval ID so it can be cleared if needed
-  if (window._mazeIntervalId) {
-    clearInterval(window._mazeIntervalId);
-  }
-  window._mazeIntervalId = setInterval(function() {
-    // A still background (reduced motion) keeps its layout instead of jumping.
-    if (!window._mazeAnimationId) return;
-    buildMaze();
-    for (var i = 0; i < particles.length; i++) { var np = makeParticle(); for (var k in np) particles[i][k] = np[k]; pickNext(particles[i]); }
-    for (var i = 0; i < pulses.length; i++) { var np = makePulse(); for (var k in np) pulses[i][k] = np[k]; }
+  // A fresh maze every 25 s. A still background (reduced motion) keeps its layout instead of jumping.
+  setInterval(function () {
+    if (animationId) rebuildAll();
   }, 25000);
 
-  window.addEventListener('resize', function() {
-    // Debounce resize events to prevent rapid firing during navigation
-    if (window._resizeTimeout) {
-      clearTimeout(window._resizeTimeout);
-    }
-
-    window._resizeTimeout = setTimeout(function() {
-      // Only rebuild if dimensions actually changed
+  // Debounced: rebuild 1 s after resizing stops, and only if the size really changed.
+  var resizeTimeout = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(function () {
       if (doResize(false)) {
-        buildMaze();
-        for (var i = 0; i < particles.length; i++) { var np = makeParticle(); for (var k in np) particles[i][k] = np[k]; pickNext(particles[i]); }
-        for (var i = 0; i < pulses.length; i++) { var np = makePulse(); for (var k in np) pulses[i][k] = np[k]; }
-        if (!window._mazeAnimationId) drawFrame(); // still background: repaint at the new size
+        rebuildAll();
+        if (!animationId) drawFrame(); // still background: repaint at the new size
       }
-    }, 1000); // Debounce: wait 1s after resize stops before rebuilding
+    }, 1000);
   });
-
 }
 
 // Initialize when DOM is ready
@@ -448,22 +426,4 @@ if (document.readyState === 'loading') {
 } else {
   initMazeBackground();
 }
-
-// Re-initialize after Blazor enhanced navigation if canvas was replaced
-function _mazeCheckAfterNavigation() {
-  var canvas = document.getElementById('bg');
-  if (canvas && canvas !== window._mazeCanvas) {
-    window._mazeBackgroundInitialized = false;
-    initMazeBackground();
-  }
-}
-if (window.Blazor) {
-  window.Blazor.addEventListener('enhancednavigationend', _mazeCheckAfterNavigation);
-} else {
-  // Blazor may not be ready yet — wait for it
-  document.addEventListener('DOMContentLoaded', function() {
-    if (window.Blazor) {
-      window.Blazor.addEventListener('enhancednavigationend', _mazeCheckAfterNavigation);
-    }
-  });
-}
+})();

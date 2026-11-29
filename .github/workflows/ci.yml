@@ -1,0 +1,84 @@
+# Build, checks, tests, and coverage for every pull request and every push to main.
+#
+# Runs on GitHub-hosted runners: each job gets a fresh VM that is thrown away afterwards, so code from a
+# pull request never runs on the self-hosted deploy runner. With the `pull_request` trigger, fork PRs get
+# a read-only token and no secrets, and none are needed here. Never switch this to `pull_request_target`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # The ruleset on main requires this check by name.
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: '10.x'
+
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+
+    - name: Restore
+      run: |
+        dotnet restore
+        dotnet tool restore
+        npm ci --no-audit --no-fund
+
+    # Analyzer warnings fail the build (Directory.Build.props).
+    - name: Build
+      run: dotnet build --no-restore --configuration Release
+
+    - name: Check formatting
+      run: dotnet format --no-restore --verify-no-changes
+
+    - name: Type-check JavaScript
+      run: npm run typecheck
+
+    - name: Test with coverage
+      run: dotnet test --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+    # The simulation pages quote these numbers; this keeps them true.
+    - name: Validate simulation
+      run: npm run validate:simulation
+
+    - name: Coverage report
+      run: |
+        dotnet reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report \
+          -reporttypes:"MarkdownSummaryGithub;JsonSummary" -assemblyfilters:"+samelhag.dev"
+        cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+    # Handed to coverage-comment.yml, which posts it from a trusted context. Data only: that workflow
+    # reads the numbers out of Summary.json and never runs anything from this artifact.
+    - name: Save coverage for the PR comment
+      if: github.event_name == 'pull_request'
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        mkdir pr-coverage
+        cp coverage-report/Summary.json pr-coverage/
+        echo "$PR_NUMBER" > pr-coverage/pr-number
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: github.event_name == 'pull_request'
+      with:
+        name: pr-coverage
+        path: pr-coverage/
+        retention-days: 7

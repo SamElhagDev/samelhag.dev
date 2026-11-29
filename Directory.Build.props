@@ -1,0 +1,18 @@
+<Project>
+  <!-- Settings shared by every project in the solution. -->
+  <PropertyGroup>
+    <!-- Site version (SemVer). Release notes for each version are in CHANGELOG.md and on GitHub Releases. -->
+    <Version>1.0.0</Version>
+
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- The recommended .NET analyzer set, with warnings failing the build so they don't pile up. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Low and moderate NuGet advisories stay warnings so a new one can't block an unrelated deploy;
+         Dependabot raises the fix. High and critical ones (NU1903, NU1904) still fail the build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

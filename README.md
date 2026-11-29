@@ -12,7 +12,7 @@ It's a .NET 10 Blazor app. The main piece is a heat transfer simulation around a
 - **Heat:** the energy equation on a 560 × 240 grid (134,400 nodes, h = c/336) in SI units. Explicit Euler at the largest stable time step, central-difference diffusion, first-order upwind convection, and the airfoil held at the wall temperature.
 - **Controls:** effective diffusivity (0.1–1.0 m²/s), airspeed (20–100 m/s, up to Mach 0.3), wall temperature (300–800 K), and angle of attack (−10° to 15°).
 - **Measured from the solution:** surface-averaged Nusselt number and wall heat flux from the wall temperature gradient, lift coefficient from the panel solution, plus Péclet and Reynolds numbers.
-- **Validation** (`tests/simulation/validate.cjs`, run in CI): Cl = 0.618 at 5° against about 0.60 for inviscid flow, and Nu within 0.5% of slip-flow flat-plate theory (1.128 Pe^½) at Pe = 100. Accuracy falls to 18% low by Pe = 1000, which is where the sliders stop.
+- **Validation** (`samelhag.dev.Tests/Simulation/validate.cjs`, run in CI): Cl = 0.618 at 5° against about 0.60 for inviscid flow, and Nu within 0.5% of slip-flow flat-plate theory (1.128 Pe^½) at Pe = 100. Accuracy falls to 18% low by Pe = 1000, which is where the sliders stop.
 - **Rendering:** one `Uint32Array` fill of a reused `ImageData` and a single `putImageData` per frame. The solver gets about 9 ms of each frame.
 
 The simulation page also lists what the model simplifies: inviscid flow, an effective rather than molecular diffusivity, temperature as a passive scalar, and a staircase wall.
@@ -20,12 +20,12 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 ## How the site works
 
 - **Static pages.** Every page is server-rendered HTML with Blazor's enhanced navigation between pages. Only the contact form (`Contact.razor`) is interactive, over a Blazor Server circuit, so reading the site doesn't hold a server connection open.
-- **Small scripts instead of components** (`wwwroot/js`): `site-interop.js` handles the skip link, the mobile drawer, moving focus to each new page's heading, and starting the simulation and KaTeX on the pages that need them. `command-palette.js` is a Ctrl/⌘K jump menu, and `maze-background.js` draws the background (a single still frame for `prefers-reduced-motion`, and paused on the simulation page).
+- **Small scripts instead of components** (`wwwroot/js`): `site-interop.js` handles the skip link, the mobile drawer, moving focus to each new page's heading, and starting the simulation and KaTeX on the pages that need them. `heat-physics.js` is the solver on its own (shared with the Node validation) and `heatSimulation.js` draws it. `command-palette.js` is a Ctrl/⌘K jump menu whose entries the server writes into the page, and `maze-background.js` draws the background (a single still frame for `prefers-reduced-motion`, and paused on the simulation page).
 - **Contact form.** MailKit over SMTP with STARTTLS. The page has a honeypot field, a minimum fill time, and a per-visit cooldown. `EmailService` re-validates every message server-side (a Blazor circuit can be driven directly) and enforces a site-wide cap of 10 messages per 10 minutes (`ContactRateLimiter`), so spam can't burn through the sending account. Visitors' addresses aren't logged.
-- **Security headers.** Middleware in `Program.cs` sets a Content-Security-Policy with a per-request nonce (used by the import map and the JSON-LD script), plus `nosniff`, referrer, permissions, and frame policies. HSTS is on outside Development, and `web.config` removes IIS's `X-Powered-By` header.
-- **Content is code.** Identity and links are in `Data/SiteInfo.cs`, projects in `Data/Projects.cs`, and page copy in the `.razor` files.
+- **Security headers.** Middleware in `Hosting/SecurityHeaders.cs` sets a Content-Security-Policy with a per-request nonce (used by the import map and the inline JSON blocks), plus `nosniff`, referrer, permissions, and frame policies. HSTS is on outside Development, and `web.config` removes IIS's `X-Powered-By` header.
+- **Content is code.** Every public page is listed once, in `Data/SitePages.cs`, which drives the menu, the command palette, and `/sitemap.xml`. Identity and links are in `Data/SiteInfo.cs`, projects in `Data/Projects.cs`, and page copy in the `.razor` files.
 - **Theme.** Tokens are CSS custom properties in `wwwroot/app.css`, mirrored in `Components/Layout/SiteTheme.cs` for MudBlazor. Type is IBM Plex Sans and IBM Plex Mono.
-- **SEO.** A `<Seo>` component emits the title, description, canonical URL, and Open Graph and Twitter tags. There's also schema.org `Person` JSON-LD, `sitemap.xml`, `robots.txt`, and a web manifest.
+- **SEO.** A `<Seo>` component emits the title, description, canonical URL, and Open Graph and Twitter tags. There's also schema.org `Person` JSON-LD, a generated `/sitemap.xml`, `robots.txt`, and a web manifest.
 
 ## Routes
 
@@ -38,6 +38,7 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 | `/projects/heat-transfer` | Simulation case study |
 | `/heatsimulation` | Live simulation and its equations |
 | `/contact` | Contact form (the only interactive page) |
+| `/sitemap.xml` | Generated from `SitePages` |
 | `/not-found`, `/error` | 404 and error pages (`noindex`) |
 | `/health`, `/alive` | Health checks, Development only |
 
@@ -50,9 +51,9 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 | Client | Vanilla JavaScript and the Canvas 2D API |
 | Math | KaTeX 0.16.9, loaded only on the two pages that need it |
 | Email | MailKit 4.17 |
-| Local orchestration | Aspire 13.1 AppHost with OpenTelemetry, health checks, and service discovery |
-| Tests | xUnit; Node for the solver validation |
-| Hosting | IIS on a self-hosted Windows runner, behind nginx |
+| Local orchestration | Aspire 13.6 AppHost with OpenTelemetry, health checks, and service discovery |
+| Tests | xUnit, with the whole site run in memory (WebApplicationFactory) and coverage (coverlet, ReportGenerator); Node for the solver validation; TypeScript to type-check the JavaScript |
+| CI and hosting | GitHub Actions: checks on GitHub-hosted runners, deploys to IIS on a self-hosted Windows runner, behind nginx |
 
 ## Project structure
 
@@ -64,23 +65,34 @@ samelhag.dev/
 │   │   ├── Layout/                MainLayout (header, drawer), NavMenu, SiteFooter, SiteTheme
 │   │   ├── Pages/                 One component per route
 │   │   └── Shared/                Seo, PageHeader, ProjectCard, AirfoilGlyph, Icon
-│   ├── Data/                      SiteInfo, ProjectCatalog
+│   ├── Data/                      SitePages, SiteInfo, ProjectCatalog, CommandPalette, Sitemap
+│   ├── Hosting/                   Security headers, HEAD support
 │   ├── Models/                    ContactFormModel
-│   ├── Services/                  EmailService, ContactRateLimiter, CspNonce
-│   ├── wwwroot/                   app.css, js/, images, sitemap.xml, robots.txt, manifest
+│   ├── Services/                  EmailService, SmtpMailSender, ContactRateLimiter, CspNonce
+│   ├── wwwroot/                   app.css, js/, images, robots.txt, manifest
 │   └── web.config                 IIS settings (removes X-Powered-By)
 ├── samelhag.dev.AppHost/          Aspire host for local development
 ├── samelhag.dev.ServiceDefaults/  OpenTelemetry, health checks, resilience
-├── tests/
-│   ├── samelhag.dev.Tests/        xUnit tests
-│   └── simulation/validate.cjs    Solver validation
-├── specs/, .specify/              Spec Kit specs and templates
-└── .github/workflows/dotnet.yml   Build, test, deploy, smoke test, rollback
+├── samelhag.dev.Tests/            xUnit tests, including the whole site run in memory
+│   └── Simulation/validate.cjs    Solver validation (Node)
+├── types/site-globals.d.ts        Types for the JavaScript type check
+├── specs/, .specify/              Spec Kit specs, templates, and the project constitution
+├── .github/
+│   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
+│   ├── workflows/coverage-comment.yml  Posts the coverage comment on PRs
+│   ├── workflows/deploy.yml       Package a release (zip on the release page), deploy it to IIS, smoke test, rollback
+│   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
+├── CHANGELOG.md                   Release notes for each version
+├── Directory.Build.props          Version and shared build settings (analyzers, warnings as errors)
+├── Directory.Packages.props       Every NuGet package version
+├── package.json, tsconfig.json    JavaScript type check (TypeScript, dev only)
+├── .config/dotnet-tools.json      Pinned .NET tools (ReportGenerator, for coverage)
+└── .editorconfig                  Formatting rules, checked in CI
 ```
 
 ## Getting started
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), plus Node 22 for the solver validation.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), plus Node 22 for the solver validation and the JavaScript type check. The site itself has no npm dependencies or front-end build step.
 
 ```bash
 git clone https://github.com/SamElhagDev/samelhag.dev.git
@@ -88,12 +100,14 @@ cd samelhag.dev
 dotnet run --project samelhag.dev            # http://localhost:5264
 dotnet run --project samelhag.dev.AppHost    # with the Aspire dashboard
 dotnet test samelhag.dev.slnx
-node tests/simulation/validate.cjs
+node samelhag.dev.Tests/Simulation/validate.cjs
+npm ci && npm run typecheck                  # JavaScript type check
+dotnet format --verify-no-changes            # formatting, as CI checks it
 ```
 
 ### Contact form email
 
-The site runs without SMTP credentials; the form then shows an error and logs the failure. Non-secret settings (`Host`, `Port`, `SenderEmail`, `SenderName`, `RecipientEmail`) are under `EmailSettings` in `appsettings.json`. Credentials come from the `samelhagdevSMTP` section:
+The site runs without SMTP credentials; the form then shows an error and logs the failure. Non-secret settings (`Host`, `Port`, `SenderEmail`, `SenderName`, `RecipientEmail`) are under `EmailSettings` in `appsettings.json`, and the app refuses to start if the host, port, or addresses are missing or invalid. Credentials come from the `samelhagdevSMTP` section:
 
 ```bash
 dotnet user-secrets set "samelhagdevSMTP:Username" "you@gmail.com" --project samelhag.dev
@@ -106,28 +120,47 @@ With Gmail, use an [App Password](https://myaccount.google.com/apppasswords). In
 
 | To change | Edit |
 |---|---|
-| Name, email, location, social links, navigation | `samelhag.dev/Data/SiteInfo.cs` |
+| Pages (menu, command palette, sitemap) | `samelhag.dev/Data/SitePages.cs` |
+| Name, email, location, social links | `samelhag.dev/Data/SiteInfo.cs` |
 | Projects and which one is featured | `samelhag.dev/Data/Projects.cs` |
-| Colours, type, spacing | `:root` in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs` |
-| Command palette entries | `ACTIONS` in `wwwroot/js/command-palette.js` |
-| Pages submitted to search engines | `wwwroot/sitemap.xml` |
+| Colours, type, spacing | `:root` in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs` (the canvas scripts read the CSS tokens) |
+| NuGet package versions | `Directory.Packages.props` |
 
-To add a page, create a component with an `@page` route, a `<Seo>` block, and a `<PageHeader>`, then add it to `SiteInfo.Navigation` if it belongs in the menu, to `sitemap.xml`, and to the command palette.
+To add a page, create a component with an `@page` route, a `<Seo>` block, and a `<PageHeader>`, then add one line to `SitePages.All` (set `InNavigation` if it belongs in the menu). The palette and sitemap pick it up, and the tests fail if you forget.
 
-## Deployment
+## Pull requests, releases, and deployment
 
-Every push to `main` runs `.github/workflows/dotnet.yml` on a self-hosted Windows runner that also hosts IIS:
+Changes reach `main` only through pull requests (squash merge), and `main` requires the **Build and test** check to pass.
 
-1. Build in Release, run the xUnit tests, and run the solver validation
-2. Publish the web project
-3. Back up the current deployment, stop the site and app pool, copy the new build, and start them again
-4. Smoke-test `/`, `/projects`, `/heatsimulation`, and `/contact`; if any fails, restore the backup
+**CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub-hosted runners:
 
-The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see Program.cs). The workflow runs with read-only repository permissions and doesn't persist the checkout token on the runner.
+1. Build in Release (analyzer warnings fail it), check formatting, and type-check the JavaScript
+2. Run the xUnit tests with coverage, and the solver validation
+3. Write the coverage summary to the run; on a pull request, `coverage-comment.yml` posts it as a comment
+
+**Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). Publishing a GitHub Release (tag `vX.Y.Z`) deploys it.
+
+**Deploy** (`.github/workflows/deploy.yml`) runs for a published release, or by hand with an existing tag (to redeploy or roll back):
+
+1. **Package** (GitHub-hosted): build and test the tag, publish it with the release version, and attach `samelhag.dev-X.Y.Z.zip` and its `.sha256` to the release. A redeploy reuses the zip already on the release.
+2. **Deploy** (the self-hosted Windows runner that hosts IIS): download that zip, check it against the hash from the package job, back up the current deployment, stop the site, copy the build in, and start it
+3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, and `/sitemap.xml`; if any fails, restore the backup
+
+**Keeping pull request code off the server.** The repository is public, so anyone can open a pull request:
+
+- CI uses the `pull_request` trigger on GitHub-hosted runners: pull request code runs on a VM that is thrown away, with a read-only token and no secrets. `pull_request_target` is never used.
+- Workflow runs for pull requests from outside collaborators need approval. Check what a pull request changes under `.github/` before approving it.
+- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it. On the server it checks out no code, builds nothing, and has no repository token: it only downloads the release zip and verifies its hash. Nothing a pull request produced is ever deployed.
+- The coverage comment is posted by a separate `workflow_run` workflow that treats the CI artifact as data and never runs pull request code.
+- Every action is pinned to a commit SHA; Dependabot keeps the pins current.
+
+Dependabot opens weekly pull requests for NuGet (including the `reportgenerator` tool), npm, and GitHub Actions updates. High and critical NuGet security advisories fail the build; low and moderate ones are warnings.
+
+The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflows run with read-only repository permissions (the coverage comment adds permission to comment) and don't persist the checkout token on the runner.
 
 ## Spec-driven development
 
-Features are designed with [Spec Kit](https://github.com/github/spec-kit). Each has a spec, plan, and task list under `specs/`, checked against `.specify/memory/constitution.md`.
+Features are designed with [Spec Kit](https://github.com/github/spec-kit). Each has a spec, plan, and task list under `specs/`, checked against `.specify/memory/constitution.md`. The specs are records of what was planned at the time; where the site has moved on, the status column says so.
 
 | Spec | Feature | Status |
 |---|---|---|
@@ -136,8 +169,12 @@ Features are designed with [Spec Kit](https://github.com/github/spec-kit). Each 
 | `003-about-timeline-cleanup` | "Path So Far" timeline | Superseded |
 | `004-contact-email-send` | MailKit contact form | Shipped |
 | `005-home-page-prune-polish` | Home page hero and tech stack | Superseded by the current home page |
-| `006-command-palette` | Ctrl/⌘K command palette | Shipped |
+| `006-command-palette` | Ctrl/⌘K command palette | Shipped; entries now generated from `SitePages` |
 | `007-ide-theme` | Copper and black theme | Shipped, since revised (palette and type) |
+
+## Versions
+
+The site uses [Semantic Versioning](https://semver.org/): a major version removes or renames URLs (or is a redesign), a minor version adds something visitors can see, and a patch fixes something. Release notes are in [CHANGELOG.md](CHANGELOG.md) and on [GitHub Releases](https://github.com/SamElhagDev/samelhag.dev/releases).
 
 ## License
 
