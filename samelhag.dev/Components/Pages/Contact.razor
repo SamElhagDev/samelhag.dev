@@ -1,37 +1,53 @@
 @page "/contact"
+@* The only interactive page on the site: the form validates and sends over a Blazor circuit. *@
+@rendermode InteractiveServer
 @using System.ComponentModel.DataAnnotations
 @using samelhag.dev.Models
 @using samelhag.dev.Services
 @inject ISnackbar Snackbar
 @inject IEmailService EmailService
+@inject ContactRateLimiter RateLimiter
+@inject TimeProvider Time
 @inject ILogger<Contact> Logger
 
 <Seo Title="Contact"
-     Description="Contact Sam Elhag about a project or collaboration."
+     Description="Contact Sam Elhag by email or through the form on this page."
      Path="/contact" />
 
+@* MudBlazor's providers must sit inside an interactive component, so they live here rather than in the static layout. *@
+<MudPopoverProvider />
+<MudSnackbarProvider />
+
 <div class="container">
-    <PageHeader Eyebrow="~/contact" Title="Get in touch">
-        If you have a project in mind or want to collaborate, send me a message.
+    <PageHeader Title="Contact">
+        The form sends me an email. You can also write to the address listed here directly.
     </PageHeader>
 
     <div class="contact-layout">
         <section class="card" aria-labelledby="form-title">
-            <h2 id="form-title" class="card__title contact-card__title">Send me a message</h2>
+            <h2 id="form-title" class="card__title contact-card__title">Send a message</h2>
 
             <MudForm @ref="_form">
                 <div class="contact-form__grid">
-                    <MudTextField @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined"
+                    <MudTextField @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="First name is required" autocomplete="given-name" />
-                    <MudTextField @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined"
+                    <MudTextField @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="Last name is required" autocomplete="family-name" />
-                    <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
+                    <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email" MaxLength="254"
                                   Required="true" RequiredError="Email is required" autocomplete="email" Class="span-full"
                                   Validation="@(new EmailAddressAttribute { ErrorMessage = "Invalid email address" })" />
-                    <MudTextField @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined"
+                    <MudTextField @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
                                   Required="true" RequiredError="Subject is required" Class="span-full" />
                     <MudTextField @bind-Value="_model.Message" Label="Message" Variant="Variant.Outlined" Lines="6" MaxLength="10000"
                                   Required="true" RequiredError="Message is required" Class="span-full" />
+                </div>
+
+                @* Honeypot: off-screen and hidden from assistive tech. People never fill it in; naive bots do. *@
+                <div class="contact-hp" aria-hidden="true">
+                    <label>
+                        Website
+                        <input type="text" name="website" tabindex="-1" autocomplete="off" @bind="_model.Website" />
+                    </label>
                 </div>
 
                 <button type="button" class="btn btn--primary btn--lg btn--block contact-form__submit"
@@ -42,54 +58,50 @@
             </MudForm>
         </section>
 
-        <aside class="contact-aside" aria-label="Other ways to reach me">
-            <section class="card" aria-labelledby="details-title">
-                <h2 id="details-title" class="card__title contact-card__title">Contact information</h2>
-                <ul class="contact-details" role="list">
+        <aside class="card contact-aside" aria-labelledby="details-title">
+            <h2 id="details-title" class="card__title contact-card__title">Elsewhere</h2>
+            <ul class="contact-details" role="list">
+                <li>
+                    <span class="contact-details__label">Email</span>
+                    <a href="@($"mailto:{SiteInfo.Email}")">@SiteInfo.Email</a>
+                </li>
+                <li>
+                    <span class="contact-details__label">Location</span>
+                    <span class="contact-details__value">@SiteInfo.Location</span>
+                </li>
+                @foreach (var link in SiteInfo.Social)
+                {
                     <li>
-                        <span class="icon-tile icon-tile--sm"><Icon Svg="@Icons.Material.Outlined.Email" /></span>
-                        <div>
-                            <span class="contact-details__label">Email</span>
-                            <a href="@($"mailto:{SiteInfo.Email}")">@SiteInfo.Email</a>
-                        </div>
+                        <span class="contact-details__label">@link.Label</span>
+                        <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Url.Replace("https://", "").TrimEnd('/')</a>
                     </li>
-                    <li>
-                        <span class="icon-tile icon-tile--sm"><Icon Svg="@Icons.Material.Outlined.Phone" /></span>
-                        <div>
-                            <span class="contact-details__label">Phone</span>
-                            <a href="@SiteInfo.PhoneHref">@SiteInfo.Phone</a>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="icon-tile icon-tile--sm"><Icon Svg="@Icons.Material.Outlined.LocationOn" /></span>
-                        <div>
-                            <span class="contact-details__label">Location</span>
-                            <span class="contact-details__value">@SiteInfo.Location</span>
-                        </div>
-                    </li>
-                </ul>
-            </section>
-
-            <section class="card" aria-labelledby="social-title">
-                <h2 id="social-title" class="card__title contact-card__title">Connect with me</h2>
-                <div class="stack contact-social">
-                    @foreach (var link in SiteInfo.Social)
-                    {
-                        <a class="btn btn--block" href="@link.Url" target="_blank" rel="noopener noreferrer">
-                            <Icon Svg="@link.Icon" />
-                            @link.Label
-                        </a>
-                    }
-                </div>
-            </section>
+                }
+            </ul>
         </aside>
     </div>
 </div>
 
 @code {
+    // Anything faster than this after the form becomes interactive is treated as automated.
+    private static readonly TimeSpan MinimumFillTime = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(30);
+    private const int MaxSendsPerVisit = 3;
+
     private MudForm? _form;
     private bool _isSubmitting;
     private ContactFormModel _model = new();
+    private DateTimeOffset _interactiveAt = DateTimeOffset.MaxValue;
+    private DateTimeOffset _lastSentAt = DateTimeOffset.MinValue;
+    private int _sentThisVisit;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Runs only once the circuit is live, not during prerendering.
+        if (firstRender)
+        {
+            _interactiveAt = Time.GetUtcNow();
+        }
+    }
 
     private async Task SubmitAsync()
     {
@@ -101,24 +113,52 @@
             return;
         }
 
+        var now = Time.GetUtcNow();
+
+        // Likely bots get the normal success message and nothing is sent, so there's no signal to adapt to.
+        if (!string.IsNullOrEmpty(_model.Website) || now - _interactiveAt < MinimumFillTime)
+        {
+            Logger.LogInformation("Contact form submission dropped as likely automated");
+            await ShowSentAsync();
+            return;
+        }
+
+        if (_sentThisVisit >= MaxSendsPerVisit || now - _lastSentAt < Cooldown)
+        {
+            Snackbar.Add("Please wait a little before sending another message.", Severity.Warning);
+            return;
+        }
+
+        if (!RateLimiter.TryAcquire())
+        {
+            Logger.LogWarning("Contact form rate limit reached; message not sent");
+            Snackbar.Add($"The form is busy right now. Please email {SiteInfo.Email} directly.", Severity.Warning);
+            return;
+        }
+
         _isSubmitting = true;
         try
         {
             await EmailService.SendContactEmailAsync(_model);
-
-            Snackbar.Add("Message sent. I'll get back to you soon.", Severity.Success);
-
-            _model = new ContactFormModel();
-            await _form.ResetAsync();
+            _sentThisVisit++;
+            _lastSentAt = now;
+            await ShowSentAsync();
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to send contact email from {Email}", _model.Email);
-            Snackbar.Add("Something went wrong sending your message. Please try again later.", Severity.Error);
+            Logger.LogError(ex, "Failed to send contact email");
+            Snackbar.Add($"Something went wrong sending your message. Please email {SiteInfo.Email} directly.", Severity.Error);
         }
         finally
         {
             _isSubmitting = false;
         }
+    }
+
+    private async Task ShowSentAsync()
+    {
+        Snackbar.Add("Message sent. Thanks for writing.", Severity.Success);
+        _model = new ContactFormModel();
+        await _form!.ResetAsync();
     }
 }

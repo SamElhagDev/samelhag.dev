@@ -1,14 +1,13 @@
 @page "/projects/heat-transfer"
-@inject IJSRuntime JS
 
 <Seo Title="NACA 0012 Heat Transfer Simulation"
-     Description="Case study of a transient finite-difference heat transfer solver around a NACA 0012 airfoil, with 134,400 grid nodes rendered live in the browser."
+     Description="How the NACA 0012 heat transfer simulation works: a panel-method flow solver and a finite-difference energy equation running in the browser, checked against known results."
      Path="/projects/heat-transfer"
      OgType="article" />
 
-<div class="container">
-    <PageHeader Eyebrow="~/projects/heat-transfer" Title="NACA 0012 Airfoil Heat Transfer Simulation">
-        Real-time computational fluid dynamics and transient heat transfer, rendered live in the browser with Blazor Server and the Canvas API.
+<div class="container container--narrow">
+    <PageHeader Eyebrow="Case study" Title="NACA 0012 Airfoil Heat Transfer Simulation">
+        A heated airfoil in an airstream, solved live in the browser: a panel method for the flow and finite differences for the temperature.
     </PageHeader>
 
     <div class="cluster showcase-actions">
@@ -18,158 +17,92 @@
         </a>
         <a class="btn btn--lg" href="@SiteInfo.SourceUrl" target="_blank" rel="noopener noreferrer">
             <Icon Svg="@Icons.Custom.Brands.GitHub" />
-            View source
+            Source
         </a>
     </div>
 
-    <div class="showcase">
-        <section class="card" aria-labelledby="problem-title">
-            <div class="card__head">
-                <span class="icon-tile"><Icon Svg="@Icons.Material.Outlined.Lightbulb" /></span>
-                <h2 id="problem-title" class="card__title">Problem statement</h2>
+    <article class="showcase prose">
+        <h2 id="why-title" class="showcase__title">Why I built it</h2>
+        <p>
+            I wanted to use the numerical methods from my mechanical engineering coursework in something people can
+            interact with, without installing simulation software. A browser canvas turned out to be fast enough:
+            the solver updates about 160 million grid cells a second in plain JavaScript.
+        </p>
+
+        <h2 id="how-title" class="showcase__title">How it works</h2>
+        <p>
+            The flow comes from a Hess–Smith panel method: 120 straight panels on the airfoil surface, each with a
+            source, plus one shared vortex strength that a Kutta condition fixes at the trailing edge. That gives an
+            inviscid, incompressible velocity field that goes around the airfoil and produces lift.
+        </p>
+        <p>
+            The temperature is then carried by that flow and diffuses through it. The energy equation is solved on a
+            560 × 240 grid with explicit Euler time steps, a central-difference Laplacian for diffusion, and first-order
+            upwind differences for convection. The airfoil is held at the wall temperature, and the Nusselt number on the
+            simulation page is measured from the temperature gradient at the wall.
+        </p>
+        <figure class="showcase-equation">
+            <div class="math-block">
+                <div class="math-formula">$$\frac{\partial T}{\partial t} + \mathbf{u} \cdot \nabla T = \alpha \nabla^2 T$$</div>
             </div>
-            <div class="prose">
-                <p>
-                    Aerodynamic heat transfer sets the thermal limits for aircraft structures, turbine blades, and re-entry vehicles.
-                    Understanding how heat moves around a lifting surface is important for safe and efficient flight,
-                    but most visualizations of it require expensive simulation software.
-                </p>
-                <p>
-                    I built this simulation to combine both fields, using numerical methods from my mechanical engineering coursework
-                    in an interactive web application that runs in any browser.
-                </p>
-            </div>
-        </section>
+            <figcaption class="showcase-caption">Energy equation, solved at each of the 134,400 grid nodes every time step</figcaption>
+        </figure>
 
-        <section class="card" aria-labelledby="solution-title">
-            <div class="card__head">
-                <span class="icon-tile"><Icon Svg="@Icons.Material.Outlined.Science" /></span>
-                <h2 id="solution-title" class="card__title">Solution approach</h2>
-            </div>
-            <div class="prose">
-                <p>
-                    The simulation discretizes the heat conduction PDE over a 560×240 structured grid, using explicit Euler
-                    time integration and a second-order central-difference Laplacian. The NACA 0012 airfoil geometry
-                    is calculated from its standard thickness equation, and the flow velocities come from
-                    potential flow theory scaled to Mach 0.3 freestream conditions.
-                </p>
-            </div>
-            <figure class="showcase-equation">
-                <div class="math-block">
-                    <div class="math-formula">$$\frac{\partial T}{\partial t} = \alpha \nabla^2 T = \alpha \left( \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} \right)$$</div>
-                </div>
-                <figcaption class="showcase-caption">Transient heat conduction PDE, solved at each of the 134,400 grid nodes every time step</figcaption>
-            </figure>
-        </section>
-
-        <section class="showcase-block" aria-labelledby="stack-title">
-            <h2 id="stack-title" class="section-title showcase-block__title">Technology stack</h2>
-            <ul class="tech-grid" role="list">
-                @foreach (var tech in TechStack)
-                {
-                    <li class="card tech-item">
-                        <span class="icon-tile icon-tile--sm"><Icon Svg="@tech.Icon" /></span>
-                        <span class="tech-item__name">@tech.Name</span>
-                        <span class="tech-item__why">@tech.Rationale</span>
-                    </li>
-                }
-            </ul>
-        </section>
-
-        <section id="simulation" class="card card--featured sim-cta" aria-labelledby="sim-title">
-            <span class="icon-tile icon-tile--lg"><Icon Svg="@Icons.Material.Outlined.Monitor" /></span>
-            <h2 id="sim-title" class="section-title">Live interactive simulation</h2>
-            <p class="sim-cta__text">
-                Adjust thermal diffusivity, airspeed (20–300 m/s), surface temperature, and angle of attack in real time.
-                The simulation runs on a 560×240 finite difference grid with 134,400 nodes and renders streamlines,
-                temperature contours, and aerodynamic statistics live in the browser.
-            </p>
-            <a class="btn btn--primary btn--lg" href="/heatsimulation">
-                <Icon Svg="@Icons.Material.Outlined.Launch" />
-                Launch simulation
-            </a>
-        </section>
-
-        <section class="showcase-block" aria-labelledby="outcomes-title">
-            <h2 id="outcomes-title" class="section-title showcase-block__title">Outcomes &amp; results</h2>
-            <dl class="outcomes">
-                @foreach (var outcome in Outcomes)
-                {
-                    <div class="card stat">
-                        <dt class="stat__label">@outcome.Label</dt>
-                        <dd class="stat__value">@outcome.Value</dd>
-                        <dd class="stat__hint">@outcome.Hint</dd>
-                    </div>
-                }
-            </dl>
-        </section>
-
-        <section class="showcase-block" aria-labelledby="concepts-title">
-            <h2 id="concepts-title" class="section-title showcase-block__title">Key concepts</h2>
-            @foreach (var concept in Concepts)
+        <h2 id="checks-title" class="showcase__title">How close it gets</h2>
+        <dl class="outcomes">
+            @foreach (var outcome in Outcomes)
             {
-                <details class="disclosure">
-                    <summary>@concept.Question</summary>
-                    <p class="disclosure__body">@concept.Answer</p>
-                </details>
+                <div class="card stat">
+                    <dt class="stat__label">@outcome.Label</dt>
+                    <dd class="stat__value">@outcome.Value</dd>
+                    <dd class="stat__hint">@outcome.Hint</dd>
+                </div>
             }
-        </section>
+        </dl>
+        <p>
+            The Nusselt reference is slip flow over a flat plate, Nu = 1.128 Pe<sup>1/2</sup>, which fits because potential
+            flow also slips along the wall. Agreement falls off at high Péclet numbers, where the thermal boundary layer is
+            only a few grid cells thick, so the sliders stop at Pe = 1000. The simulation page lists everything else the model leaves out.
+        </p>
 
-        <section class="card showcase-code-cta" aria-labelledby="code-title">
-            <h2 id="code-title" class="card__title">Interested in the code?</h2>
-            <p class="muted">The full source code is on GitHub. If you have questions about the implementation or want to collaborate, get in touch.</p>
-            <div class="cluster">
-                <a class="btn" href="@SiteInfo.SourceUrl" target="_blank" rel="noopener noreferrer">
-                    <Icon Svg="@Icons.Custom.Brands.GitHub" />
-                    View source on GitHub
-                </a>
-                <a class="btn btn--primary" href="/contact">
-                    <Icon Svg="@Icons.Material.Outlined.Email" />
-                    Get in touch
-                </a>
-            </div>
-        </section>
-    </div>
+        <h2 id="decisions-title" class="showcase__title">Decisions</h2>
+        <ul>
+            <li>
+                <strong>The solver is plain JavaScript, not C#.</strong> The site is Blazor, but under Blazor Server every frame
+                would cross the network. The solver runs entirely in the browser on typed arrays instead.
+            </li>
+            <li>
+                <strong>One pixel-buffer upload per frame.</strong> Drawing each of the 134,400 cells with its own
+                <code>fillRect</code> was the original bottleneck. Writing colours into one reused <code>ImageData</code>
+                and uploading it once per frame replaced it.
+            </li>
+            <li>
+                <strong>The flow is solved once per angle.</strong> The panel solve takes about half a second, but velocity
+                scales linearly with airspeed, so only a new angle of attack reruns it. Changing airspeed just rescales the field.
+            </li>
+            <li>
+                <strong>The time step is as large as stability allows.</strong> It is recomputed whenever diffusivity or
+                airspeed changes, and each frame runs as many steps as fit in about 9 ms.
+            </li>
+        </ul>
+
+        <h2 id="first-title" class="showcase__title">What the first version got wrong</h2>
+        <p>
+            The first version looked convincing but didn't hold up. Its flow was a small cylinder at the leading edge rather
+            than flow around the airfoil, the convection term carried an undocumented factor of 0.1, and the Nusselt number on
+            screen came from a textbook correlation instead of the simulation. The current version replaces all three and
+            checks its results against the numbers above.
+        </p>
+    </article>
 </div>
 
 @code {
-    private sealed record TechItem(string Name, string Icon, string Rationale);
     private sealed record Outcome(string Value, string Label, string Hint);
-    private sealed record Concept(string Question, string Answer);
-
-    private static readonly TechItem[] TechStack =
-    [
-        new(".NET 10", Icons.Custom.Brands.MicrosoftVisualStudio, "Async server runtime"),
-        new("Blazor", Icons.Material.Outlined.Web, "Server-side rendering"),
-        new("MudBlazor", Icons.Material.Outlined.Palette, "Component library"),
-        new("KaTeX", Icons.Material.Outlined.Functions, "Math typesetting"),
-        new("Canvas API", Icons.Material.Outlined.Draw, "2D rendering"),
-    ];
 
     private static readonly Outcome[] Outcomes =
     [
-        new("1.3M–20.5M", "Reynolds number range", "Covers laminar and turbulent regimes"),
-        new("Mach 0.3", "Freestream Mach number", "Low subsonic, incompressible flow assumption"),
-        new("134,400", "Finite difference nodes", "560×240 structured grid"),
+        new("0.618", "Lift coefficient at 5°", "About 0.60 expected for inviscid flow over a NACA 0012 (3% high)"),
+        new("0.5%", "Nusselt number error at Pe = 100", "3% at Pe = 200, 18% at Pe = 1000"),
+        new("~160M", "Grid-cell updates per second", "Plain JavaScript on typed arrays, measured in Node 22"),
     ];
-
-    private static readonly Concept[] Concepts =
-    [
-        new("What is the Reynolds number?",
-            "The Reynolds number (Re) compares inertial forces to viscous forces in a fluid. A low Re means smooth, layered (laminar) flow, and a high Re means chaotic, turbulent flow. For an aircraft wing, Re affects drag, boundary layer thickness, and heat transfer."),
-        new("What is the Prandtl number?",
-            "The Prandtl number (Pr) is the ratio of momentum diffusivity to thermal diffusivity. For air, Pr ≈ 0.71, meaning momentum spreads slightly faster than heat. This controls the relative thickness of the velocity and thermal boundary layers around the airfoil."),
-        new("What is the Nusselt number?",
-            "The Nusselt number (Nu) measures how effective convection is compared to conduction at a surface. A high Nu means convection is doing most of the work and carries heat away quickly. The simulation calculates Nu from the Reynolds and Prandtl numbers and shows it in the live statistics."),
-        new("How does the finite difference method work?",
-            "The finite difference method replaces the continuous heat equation with a grid of discrete points. At each time step, the temperature at every node is updated from its neighbors using a central-difference stencil. The explicit Euler scheme then steps forward in time. It is simple and fast, but it needs a small time step to stay numerically stable."),
-    ];
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await JS.InvokeVoidAsync("siteInterop.renderMath");
-        }
-    }
 }

@@ -4,53 +4,80 @@
 @using System.Text
 
 <Seo Title="About"
-     Description="Software engineer with a background in mechanical engineering (B.S.) and professional experience in software development."
+     Description="Sam Elhag is a software developer in Pittsburgh with a B.S. in mechanical engineering and six years of full-stack .NET, SQL Server, and Power BI work."
      Path="/about" />
 
 <div class="container container--wide">
     <div class="about-head">
-        <PageHeader Eyebrow="~/about" Title="Sam.E is" />
-        <div class="segmented" role="group" aria-label="View">
-            <button type="button" class="segmented__btn" aria-pressed="@(_showModel ? "false" : "true")" @onclick="() => _showModel = false">
+        <PageHeader Title="About" />
+        @* A link rather than a button, so the page stays static and each view has its own URL. *@
+        <nav class="segmented" aria-label="View">
+            <a class="segmented__btn" href="/about" aria-current="@(ShowModel ? null : "page")">
                 <Icon Svg="@Icons.Material.Outlined.Description" />
                 Words
-            </button>
-            <button type="button" class="segmented__btn" aria-pressed="@(_showModel ? "true" : "false")" @onclick="() => _showModel = true">
+            </a>
+            <a class="segmented__btn" href="/about?view=model" aria-current="@(ShowModel ? "page" : null)">
                 <Icon Svg="@Icons.Material.Outlined.Code" />
-                Model
-            </button>
-        </div>
+                As C#
+            </a>
+        </nav>
     </div>
 
-    <section class="card card--featured about-panel" aria-label="Profile">
-        <div class="about-panel__head">
-            <span class="icon-tile"><Icon Svg="@Icons.Material.Outlined.Person" /></span>
-            <span class="about-panel__name">Sam.E</span>
-        </div>
+    @if (!ShowModel)
+    {
+        <div class="about-words">
+            <section aria-labelledby="work-title">
+                <h2 id="work-title" class="about-words__title">Work</h2>
+                <div class="prose">
+                    <p>
+                        I'm a software developer in Pittsburgh. For the last six years I've mostly built full-stack .NET web
+                        applications, the SQL Server databases behind them, and Power BI reports on top of those.
+                        When something breaks, I'd rather find the cause in the data than guess at the code.
+                        I automate builds and deployments with GitHub Actions wherever I can, including for this site.
+                    </p>
+                </div>
+            </section>
 
-        @if (!_showModel)
-        {
-            <dl class="profile">
-                @foreach (var (term, detail) in Profile)
-                {
-                    <div class="profile__row">
-                        <dt>@term</dt>
-                        <dd>@detail</dd>
-                    </div>
-                }
-            </dl>
-        }
-        else
-        {
+            <section aria-labelledby="engineering-title">
+                <h2 id="engineering-title" class="about-words__title">Engineering</h2>
+                <div class="prose">
+                    <p>
+                        My degree is a B.S. in mechanical engineering. The parts that stuck with me are thermodynamics,
+                        fluid mechanics, heat transfer, and numerical methods, which is where the
+                        <a href="/projects/heat-transfer">airfoil simulation</a> on this site comes from.
+                        I'm also interested in materials science and control systems.
+                    </p>
+                </div>
+            </section>
+
+            <section aria-labelledby="outside-title">
+                <h2 id="outside-title" class="about-words__title">Outside work</h2>
+                <div class="prose">
+                    <p>
+                        I keep building at home: three Python Discord bots, an election map that's still in progress,
+                        and the home lab that runs the bots and this site. They're all on the <a href="/projects">projects page</a>.
+                    </p>
+                    <p>
+                        Away from the keyboard it's Arduino and ESP32 projects, soldering, CAD in SolidWorks, hi-fi audio,
+                        marksmanship and reloading, and PC games, mostly Escape from Tarkov, CS2, and Civilization VI.
+                        I listen to a lot of IDM and drum and bass, and I keep up with economics, trade, energy, and tech policy.
+                    </p>
+                    <p>
+                        I was born in Khartoum, Sudan, and I'm American.
+                    </p>
+                </div>
+            </section>
+        </div>
+    }
+    else
+    {
+        <section class="card card--featured about-panel" aria-label="Sam as C#">
             <h2 class="code-comment"><span aria-hidden="true">// ── </span>Interfaces<span aria-hidden="true"> ──</span></h2>
             <div class="code-grid">
                 @foreach (var facet in Facets)
                 {
                     <article class="code-card">
-                        <header class="code-card__head">
-                            <span class="icon-tile icon-tile--sm"><Icon Svg="@facet.Icon" /></span>
-                            <h3 class="code-card__name syn-iface--@facet.Tone">@facet.Name</h3>
-                        </header>
+                        <h3 class="code-card__name syn-iface--@facet.Tone">@facet.Name</h3>
                         <pre class="code-block"><code>@InterfaceCode(facet)</code></pre>
                     </article>
                 }
@@ -62,10 +89,7 @@
 
             <div class="code-core">
                 <article class="code-card">
-                    <header class="code-card__head">
-                        <span class="icon-tile icon-tile--sm"><Icon Svg="@Icons.Material.Outlined.Star" /></span>
-                        <h3 class="code-card__name syn-tp">SamE</h3>
-                    </header>
+                    <h3 class="code-card__name syn-tp">SamE</h3>
                     <pre class="code-block"><code>@CoreCode()</code></pre>
                 </article>
             </div>
@@ -74,93 +98,69 @@
                 @foreach (var facet in Facets)
                 {
                     <article class="code-card">
-                        <header class="code-card__head">
-                            <span class="icon-tile icon-tile--sm"><Icon Svg="@facet.Icon" /></span>
-                            <h3 class="code-card__name syn-iface--@facet.Tone">@facet.Name</h3>
-                        </header>
+                        <h3 class="code-card__name syn-iface--@facet.Tone">@facet.Name</h3>
                         <pre class="code-block"><code>@ImplementationCode(facet)</code></pre>
                     </article>
                 }
             </div>
 
             <p class="code-brace" aria-hidden="true">}</p>
-        }
-    </section>
+        </section>
+    }
 </div>
 
 @code {
-    private bool _showModel;
+    [SupplyParameterFromQuery(Name = "view")]
+    private string? View { get; set; }
 
-    private static readonly (string Term, string Detail)[] Profile =
-    [
-        ("Description", "Developer based in Pittsburgh, PA"),
-        ("Professional Summary", "I have a Bachelor of Science in mechanical engineering and six years of experience in software development, mostly building full stack .NET web apps, SQL Server databases, and Power BI reports."),
-        ("Academic Interests", "Main interests include object-oriented programming, data analysis, materials science, and control system analysis. Also interested in thermodynamics, fluid mechanics, heat transfer, and numerical methods."),
-        ("Programming Summary", "General strengths include proficiency in a wide scope of programming languages and frameworks, strong problem-solving skills, and demonstrated effectiveness on teams employing Agile methodologies. Experienced in full stack development, clean architecture, automated builds and deployments with GitHub Actions, and finding the root cause of issues using data."),
-        ("Hobby Projects", "Hobby projects include US Vote Map, an interactive map of US election results and forecasts built with .NET and D3, and several Python Discord bots (voice recording and transcription, server moderation with AI fact-checking, and polls with ranked choice voting). This site and the bots are self-hosted in a home lab. Outside of programming, hobbies include electronics with Arduino and ESP32 microcontrollers, soldering, CAD modeling in SolidWorks, hi-fi audio, marksmanship, reloading, and PC gaming."),
-    ];
+    private bool ShowModel => string.Equals(View, "model", StringComparison.OrdinalIgnoreCase);
 
-    // ── The "Model" view: each facet renders as a C# interface plus its implementation ──
+    // ── The "As C#" view: each facet renders as a C# interface plus its implementation ──
+    // Every member is a concrete fact; nothing is a self-assessed `true`.
 
     private sealed record Member(string Type, string Name, object Value);
 
     /// <param name="Tone">Suffix of the .syn-iface--* colour class.</param>
-    private sealed record Facet(string Name, string Icon, string Tone, Member[] Members);
+    private sealed record Facet(string Name, string Tone, Member[] Members);
 
     private static readonly Facet[] Facets =
     [
-        new("IDeveloper", Icons.Material.Outlined.Code, "d",
+        new("IDeveloper", "d",
         [
-            new("bool", "WritesCleanCode", true),
-            new("bool", "FullStack", true),
-            new("bool", "Automates", true),
-            new("string[]", "Languages", new[] { "C#", "Rust", "F#", "TypeScript" }),
+            new("int", "YearsProfessional", 6),
+            new("string[]", "Daily", new[] { "C#", "T-SQL", "TypeScript", "Python" }),
             new("string[]", "Frameworks", new[] { ".NET", "Blazor", "ASP.NET", "Angular" }),
-            new("string", "PreferredPattern", "Clean Architecture"),
+            new("string[]", "AlsoWrites", new[] { "Rust", "F#" }),
+            new("string", "ShipsWith", "GitHub Actions"),
         ]),
-        new("IAnalyst", Icons.Material.Outlined.Analytics, "a",
+        new("IAnalyst", "a",
         [
-            new("bool", "DataDriven", true),
-            new("bool", "DetailOriented", true),
-            new("bool", "FindsRootCause", true),
             new("string[]", "Tools", new[] { "SQL Server", "SSMS", "Power BI" }),
             new("string", "Domain", "Business Intelligence"),
             new("string", "Approach", "Measure, Analyze, Iterate"),
         ]),
-        new("IMechanicalEngineer", Icons.Material.Outlined.Engineering, "e",
+        new("IMechanicalEngineer", "e",
         [
-            new("bool", "SystemsThinker", true),
-            new("bool", "BuildsToSpec", true),
             new("string", "Degree", "B.S. Mechanical Engineering"),
-            new("string[]", "Disciplines", new[] { "Thermo", "Fluids", "Heat Transfer" }),
+            new("string[]", "Disciplines", new[] { "Thermo", "Fluids", "Heat Transfer", "Numerical Methods" }),
             new("string[]", "Software", new[] { "SolidWorks", "AutoCAD", "MATLAB" }),
-            new("bool", "PrecisionDriven", true),
+            new("string", "SideProject", "NACA 0012 heat transfer solver"),
         ]),
-        new("IPolicyWonk", Icons.Material.Outlined.Gavel, "p",
+        new("IHomeLab", "p",
         [
-            new("bool", "StaysInformed", true),
-            new("bool", "FollowsIncentives", true),
-            new("bool", "DebateReady", true),
-            new("string[]", "Topics", new[] { "Economics", "Trade", "Energy", "Tech" }),
-            new("bool", "BigPictureThinker", true),
+            new("string[]", "Hosts", new[] { "samelhag.dev", "3 Discord bots" }),
+            new("string[]", "Boards", new[] { "Arduino", "ESP32" }),
         ]),
-        new("IGamer", Icons.Material.Outlined.SportsEsports, "g",
+        new("IGamer", "g",
         [
-            new("bool", "Competitive", true),
-            new("bool", "Strategic", true),
-            new("bool", "TeamPlayer", true),
-            new("bool", "OneMoreRound", true),
             new("string[]", "Titles", new[] { "Tarkov", "CS2", "Civ VI" }),
             new("string", "Platform", "PC"),
         ]),
-        new("IAudiophile", Icons.Material.Outlined.Headphones, "m",
+        new("IAudiophile", "m",
         [
-            new("bool", "AlwaysListening", true),
-            new("bool", "CuratesPlaylists", true),
-            new("bool", "AppreciatesBass", true),
-            new("string[]", "Genres", new[] { "IDM", "Drum&Bass", "Electronic" }),
-            new("string", "Setup", "Open-Back + DAC/Amp"),
-            new("bool", "HeadphonesOn", true),
+            new("string[]", "Genres", new[] { "IDM", "Drum & Bass" }),
+            new("string[]", "OnRepeat", new[] { "Aphex Twin", "Squarepusher", "Boards of Canada" }),
+            new("string", "Setup", "Open-back headphones + DAC/amp"),
         ]),
     ];
 
@@ -168,8 +168,6 @@
     [
         new("string", "Name", "Sam Elhag"),
         new("string", "OnlineAlias", "Sam.E"),
-        new("int", "YearsExperience", 6),
-        new("bool", "CaffeineRequired", true),
         new("string", "CurrentLocation", "Pittsburgh, PA, USA"),
         new("string", "BirthLocation", "Khartoum, Sudan"),
         new("string", "Nationality", "American"),
@@ -204,7 +202,7 @@
             string.Join("\n", facet.Members.Select(m => $"{Span("syn-prop", m.Name)} => {Literal(m.Value)};")));
 
     private static MarkupString CoreCode() =>
-        new(Span("syn-comment", "// Core Properties") + "\n" +
+        new(Span("syn-comment", "// Core properties") + "\n" +
             string.Join("\n", CoreProperties.Select(m => $"{Span("syn-kw", $"public {m.Type}")} {Span("syn-prop", m.Name)} => {Literal(m.Value)};")));
 
     private static MarkupString ClassDeclaration() =>

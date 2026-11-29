@@ -1,6 +1,6 @@
 @* Portfolio card. Featured cards add an illustration beside the details; regular cards
    are compact tiles for the projects grid. *@
-<article class="card project-card @(Featured ? "card--featured project-card--featured" : "card--interactive")"
+<article class="card project-card @(Featured ? "card--featured project-card--featured" : "")"
          aria-labelledby="@TitleId">
     <div class="project-card__body">
         @if (Eyebrow is not null)
@@ -8,17 +8,15 @@
             <p class="eyebrow">@Eyebrow</p>
         }
 
-        <div class="project-card__heading">
-            <span class="icon-tile"><Icon Svg="@Project.Icon" /></span>
-            @if (HeadingLevel == 2)
-            {
-                <h2 id="@TitleId" class="project-card__title">@Project.Title</h2>
-            }
-            else
-            {
-                <h3 id="@TitleId" class="project-card__title">@Project.Title</h3>
-            }
-        </div>
+        @if (HeadingLevel == 2)
+        {
+            <h2 id="@TitleId" class="project-card__title">@Project.Title</h2>
+        }
+        else
+        {
+            <h3 id="@TitleId" class="project-card__title">@Project.Title</h3>
+        }
+        <p class="project-card__status">@Project.Status</p>
 
         <p class="project-card__summary">@Project.Summary</p>
 
@@ -36,19 +34,25 @@
             }
         </ul>
 
-        <div class="cluster project-card__actions">
-            <a class="btn btn--primary" href="@Project.Primary.Href" target="@Target(Project.Primary)" rel="@Rel(Project.Primary)">
-                @Project.Primary.Label
-                <Icon Svg="@Icons.Material.Outlined.ArrowForward" Class="icon--trailing" />
-            </a>
-            @if (Project.Secondary is { } secondary)
-            {
-                <a class="btn" href="@secondary.Href" target="@Target(secondary)" rel="@Rel(secondary)">
-                    <Icon Svg="@Icons.Material.Outlined.PlayArrow" />
-                    @secondary.Label
-                </a>
-            }
-        </div>
+        @if (Project.Primary is not null || Project.Secondary is not null)
+        {
+            <div class="cluster project-card__actions">
+                @if (Project.Primary is { } primary)
+                {
+                    <a class="btn @(Featured ? "btn--primary" : "")" href="@primary.Href" target="@Target(primary)" rel="@Rel(primary)">
+                        @primary.Label
+                        <Icon Svg="@(primary.External ? Icons.Material.Outlined.OpenInNew : Icons.Material.Outlined.ArrowForward)" Class="icon--trailing" />
+                    </a>
+                }
+                @if (Project.Secondary is { } secondary)
+                {
+                    <a class="btn" href="@secondary.Href" target="@Target(secondary)" rel="@Rel(secondary)">
+                        <Icon Svg="@Icons.Material.Outlined.PlayArrow" />
+                        @secondary.Label
+                    </a>
+                }
+            </div>
+        }
     </div>
 
     @if (Featured && Project.Illustration == ProjectIllustration.Airfoil)

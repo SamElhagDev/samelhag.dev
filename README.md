@@ -1,271 +1,148 @@
 # samelhag.dev
 
-<div align="center">
+Source for [samelhag.dev](https://samelhag.dev), the personal site of Sam Elhag, a mechanical and software engineer in Pittsburgh, PA.
 
-![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
-![Blazor](https://img.shields.io/badge/Blazor-Interactive_Server-512BD4?style=for-the-badge&logo=blazor&logoColor=white)
-![MudBlazor](https://img.shields.io/badge/MudBlazor-9.6-7B68EE?style=for-the-badge)
-![Aspire](https://img.shields.io/badge/Aspire-13.1-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
-![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-f97316?style=for-the-badge)
+It's a .NET 10 Blazor app. The main piece is a heat transfer simulation around a NACA 0012 airfoil that runs in the browser: a panel method for the flow, a finite-difference energy equation for the temperature, and validation against known results.
 
-**Source for [samelhag.dev](https://samelhag.dev), the personal site of Sam Elhag, a mechanical & software engineer in Pittsburgh, PA.**
+## The simulation
 
-A .NET 10 Blazor app with a dark, IDE-inspired design system. Its centerpiece is a finite-difference heat-transfer solver around a NACA 0012 airfoil that runs live in the browser.
+`/heatsimulation` runs the solver live; `/projects/heat-transfer` explains it.
 
-</div>
+- **Flow:** Hess–Smith panel method with 120 cosine-spaced panels and a Kutta condition, giving inviscid, incompressible flow around the airfoil. It is re-solved (about 0.5 s) only when the angle of attack changes; airspeed just rescales it.
+- **Heat:** the energy equation on a 560 × 240 grid (134,400 nodes, h = c/336) in SI units. Explicit Euler at the largest stable time step, central-difference diffusion, first-order upwind convection, and the airfoil held at the wall temperature.
+- **Controls:** effective diffusivity (0.1–1.0 m²/s), airspeed (20–100 m/s, up to Mach 0.3), wall temperature (300–800 K), and angle of attack (−10° to 15°).
+- **Measured from the solution:** surface-averaged Nusselt number and wall heat flux from the wall temperature gradient, lift coefficient from the panel solution, plus Péclet and Reynolds numbers.
+- **Validation** (`tests/simulation/validate.cjs`, run in CI): Cl = 0.618 at 5° against about 0.60 for inviscid flow, and Nu within 0.5% of slip-flow flat-plate theory (1.128 Pe^½) at Pe = 100. Accuracy falls to 18% low by Pe = 1000, which is where the sliders stop.
+- **Rendering:** one `Uint32Array` fill of a reused `ImageData` and a single `putImageData` per frame. The solver gets about 9 ms of each frame.
 
----
+The simulation page also lists what the model simplifies: inviscid flow, an effective rather than molecular diffusivity, temperature as a passive scalar, and a staircase wall.
 
-## ✨ Features
+## How the site works
 
-### 🔬 Live heat-transfer simulation
-A transient heat-transfer solver written from the governing PDE up, running entirely client-side on a `<canvas>` (`/heatsimulation`):
+- **Static pages.** Every page is server-rendered HTML with Blazor's enhanced navigation between pages. Only the contact form (`Contact.razor`) is interactive, over a Blazor Server circuit, so reading the site doesn't hold a server connection open.
+- **Small scripts instead of components** (`wwwroot/js`): `site-interop.js` handles the skip link, the mobile drawer, moving focus to each new page's heading, and starting the simulation and KaTeX on the pages that need them. `command-palette.js` is a Ctrl/⌘K jump menu, and `maze-background.js` draws the background (a single still frame for `prefers-reduced-motion`, and paused on the simulation page).
+- **Contact form.** MailKit over SMTP with STARTTLS. It has a honeypot field, a minimum fill time, a per-visit cooldown, and a site-wide cap of 20 messages an hour (`ContactRateLimiter`), so spam can't burn through the sending account. Visitors' addresses aren't logged.
+- **Content is code.** Identity and links are in `Data/SiteInfo.cs`, projects in `Data/Projects.cs`, and page copy in the `.razor` files.
+- **Theme.** Tokens are CSS custom properties in `wwwroot/app.css`, mirrored in `Components/Layout/SiteTheme.cs` for MudBlazor. Type is IBM Plex Sans and IBM Plex Mono.
+- **SEO.** A `<Seo>` component emits the title, description, canonical URL, and Open Graph and Twitter tags. There's also schema.org `Person` JSON-LD, `sitemap.xml`, `robots.txt`, and a web manifest.
 
-- **560 × 240 structured grid (134,400 nodes)** stepped with explicit Euler. Diffusion uses a central-difference Laplacian and convection uses first-order upwind differencing.
-- **NACA 0012 geometry** from the 4-digit thickness equation, rotated to the chosen angle of attack. The velocity field comes from a potential-flow approximation with circulation.
-- **Real-time controls:** thermal diffusivity (0.1–2.0), airspeed (20–300 m/s), surface temperature (300–800 K), angle of attack (−10° to 15°), plus pause, reset, equation overlay, and streamline toggles
-- **Live statistics:** average heat flux plus Reynolds, Prandtl, and Nusselt numbers (laminar/turbulent Nusselt correlations)
-- **Hover readout** of temperature (K and °C), canvas position, and region, with 300 tracer particles drawn as streamlines
-- **Fast rendering:** solver state lives in swapped `Float64Array` buffers, and the colour map is written into one reusable `ImageData`. Each frame is a single `putImageData` call instead of 134,400 `fillRect`s.
-- Six KaTeX-typeset equations covering the model, discretization, dimensionless numbers, and airfoil geometry
+## Routes
 
-A companion **case study** at `/projects/heat-transfer` walks through the problem statement, solution approach, technology choices, outcomes, and key concepts.
-
-### 🎨 Animated maze background
-A decorative full-viewport canvas behind every page. It lives outside the router, so it persists across navigation.
-
-- A maze generated by recursive backtracking, with extra passages opened to form loops, regenerated every 25 seconds
-- Up to 60 particles with fading trails, 20 signal pulses, 15 drifting math symbols, and a rotating î/ĵ/k̂ basis-vector glyph, all scaled to viewport area
-- **Throttled to 30 fps**, with device-pixel ratio capped at 2 and debounced resizes
-- **Respects `prefers-reduced-motion`**: it paints a single still frame, and reacts if the preference changes mid-visit
-
-### ⌘ Command palette
-Press **⌘K / Ctrl+K**, or use the header's search button, to jump anywhere:
-
-- Fuzzy subsequence matching across 11 actions: every page, both heat-transfer pages, GitHub / LinkedIn / X, and "copy email address"
-- Keyboard-driven (↑ ↓ ↵ Esc) with focus restored on close, and the shortcut hint adapts to Mac vs. other platforms
-
-### 📬 Working contact form
-- MudBlazor form with validation: required fields, email format, and a 10,000-character message limit
-- Messages are sent server-side by **MailKit** over SMTP with STARTTLS, with the visitor's address set as `Reply-To`
-- Snackbar feedback for success, validation, and failure, with failures logged along with the exception
-
-### 🧑‍💻 About, interests & projects
-- **About** toggles between a plain-language **Words** profile and a **Model** view that presents Sam as syntax-highlighted C#: `IDeveloper`, `IAnalyst`, `IMechanicalEngineer`, `IPolicyWonk`, `IGamer`, and `IAudiophile` interfaces, plus a `SamE` class that implements them all.
-- **Interests** shows tag cards across six categories, from music and film to electronics.
-- **Projects** is driven by `ProjectCatalog`. The featured project gets a large card with an SVG airfoil glyph computed from the same NACA equation, and new catalog entries appear in the grid automatically.
-
-### 🔎 SEO, sharing & accessibility
-- Every page is **prerendered**, so search engines and link unfurlers (LinkedIn, X, Slack) receive complete HTML
-- A reusable `<Seo>` component emits the title, description, canonical URL, Open Graph, and Twitter card tags (`noindex` on error pages)
-- **schema.org `Person`** JSON-LD, `sitemap.xml`, `robots.txt`, a web app manifest, and a social preview image
-- Skip link, focus moved to each new page's `<h1>`, and an `inert`-managed mobile drawer with Escape-to-close and focus return
-- Text colour tokens meet WCAG AA contrast
-
-### ⚡ Performance
-- Static assets are served through **`MapStaticAssets`**. In published builds, fingerprinted URLs get a one-year `immutable` cache and are precompressed with **Brotli and gzip**. The Development server sends `no-cache` and gzip only.
-- **KaTeX loads on demand** (from jsDelivr, with SRI hashes) only on the two pages that typeset math, instead of blocking every page's `<head>`
-- Variable fonts (one file per family) and `<ResourcePreloader />` for Blazor framework assets
-
----
-
-## 🗺️ Routes
-
-| Route | Component | What's there |
-|---|---|---|
-| `/` | `Home.razor` | Hero, featured project, tiered tech stack |
-| `/about` | `About.razor` | Profile with a Words / Model (C#) toggle |
-| `/interests` | `Interests.razor` | Interest categories |
-| `/projects` | `Projects.razor` | Featured card and project grid from `ProjectCatalog` |
-| `/projects/heat-transfer` | `ProjectShowcase.razor` | Simulation case study |
-| `/heatsimulation` | `HeatTransfer.razor` | Live simulation and mathematical formulation |
-| `/contact` | `Contact.razor` | Contact form, details, and social links |
-| `/not-found` | `NotFound.razor` | 404 page (`noindex`) |
-| `/error` | `Error.razor` | Static error page, excluded from interactive routing (`noindex`) |
-| `/health`, `/alive` | ServiceDefaults | Health checks, **Development environment only** |
-
----
-
-## 🛠️ Tech stack
-
-| Category | Technology |
+| Route | Page |
 |---|---|
-| **Runtime** | .NET 10 / C# |
-| **UI** | Blazor Web App, Interactive Server render mode with prerendering |
-| **Components** | MudBlazor 9.6 (theme, drawer, form inputs, snackbars) |
-| **Styling** | Hand-written "Copper & Black" design system in `wwwroot/app.css` plus component-scoped `.razor.css` files |
-| **Client scripts** | Vanilla JavaScript and the Canvas 2D API, no front-end framework |
-| **Math rendering** | KaTeX 0.16.9 |
-| **Email** | MailKit 4.17 |
-| **Orchestration & telemetry** | Aspire 13.1 AppHost; ServiceDefaults add OpenTelemetry, health checks, service discovery, and HTTP resilience |
-| **Fonts** | Inter, Space Grotesk, JetBrains Mono |
-| **CI/CD** | GitHub Actions on a self-hosted runner, deploying to IIS |
-| **Process** | Spec-driven development with [Spec Kit](https://github.com/github/spec-kit) |
+| `/` | Home: intro, featured project, tools |
+| `/about` | About, in prose; `/about?view=model` shows it as C# |
+| `/interests` | Interests |
+| `/projects` | Projects, from `ProjectCatalog` |
+| `/projects/heat-transfer` | Simulation case study |
+| `/heatsimulation` | Live simulation and its equations |
+| `/contact` | Contact form (the only interactive page) |
+| `/not-found`, `/error` | 404 and error pages (`noindex`) |
+| `/health`, `/alive` | Health checks, Development only |
 
----
+## Tech stack
 
-## 🧱 Architecture notes
+| | |
+|---|---|
+| Runtime | .NET 10, Blazor Web App (static SSR, Interactive Server for the contact form) |
+| Components | MudBlazor 9.6 (theme provider, form inputs, snackbars) |
+| Client | Vanilla JavaScript and the Canvas 2D API |
+| Math | KaTeX 0.16.9, loaded only on the two pages that need it |
+| Email | MailKit 4.17 |
+| Local orchestration | Aspire 13.1 AppHost with OpenTelemetry, health checks, and service discovery |
+| Tests | xUnit; Node for the solver validation |
+| Hosting | IIS on a self-hosted Windows runner, behind nginx |
 
-- **Where code runs.** Pages are Razor components prerendered on the server, then made interactive over a SignalR circuit. The simulation, maze background, and command palette are plain JavaScript that runs entirely in the browser. Blazor only starts and stops the simulation through JS interop (`HeatSimulation.init` / `HeatSimulation.dispose`).
-- **Content is code.** There's no database or CMS. Identity, contact details, navigation, and social links live in `Data/SiteInfo.cs`, portfolio entries in `Data/Projects.cs`, and page copy in the `.razor` files.
-- **One theme, two places.** Design tokens are CSS custom properties in `app.css`, and `Components/Layout/SiteTheme.cs` mirrors them so MudBlazor components match. Change both together.
-- **Stable element ids.** `heatSimulation.js` finds its canvas, sliders, and stat cards by id, so keep those ids unchanged when editing `HeatTransfer.razor`.
-- **Aspire is a local-development host.** `samelhag.dev.AppHost` runs the site alongside the Aspire dashboard for logs, traces, and metrics. Production runs the web project on its own. The OTLP exporter turns on only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
-
----
-
-## 📁 Project structure
+## Project structure
 
 ```text
 samelhag.dev/
-├── samelhag.dev/                       # Blazor web app (the deployed site)
+├── samelhag.dev/                  Web app (the deployed site)
 │   ├── Components/
-│   │   ├── App.razor                   # Document shell: fonts, styles, JSON-LD, background canvas, scripts
-│   │   ├── Routes.razor                # Router, not-found page, focus-on-navigate
-│   │   ├── Layout/                     # MainLayout (header + drawer), NavMenu, SiteFooter, SiteTheme, ReconnectModal
-│   │   ├── Pages/                      # One component per route (see Routes)
-│   │   └── Shared/                     # Seo, PageHeader, ProjectCard, AirfoilGlyph, Icon
-│   ├── Data/
-│   │   ├── SiteInfo.cs                 # Name, contact details, navigation, social links
-│   │   └── Projects.cs                 # ProjectCatalog: portfolio entries and the featured project
-│   ├── Models/ContactFormModel.cs      # Contact form fields and validation rules
-│   ├── Services/                       # IEmailService, EmailService (MailKit), EmailSettings
-│   ├── wwwroot/
-│   │   ├── app.css                     # Copper & Black design system
-│   │   ├── js/
-│   │   │   ├── heatSimulation.js       # Finite-difference solver and canvas renderer
-│   │   │   ├── maze-background.js      # Animated maze background
-│   │   │   ├── command-palette.js      # ⌘K / Ctrl+K palette
-│   │   │   └── site-interop.js         # Skip-link handling, on-demand KaTeX
-│   │   ├── images/, icons/             # Profile photo, social preview image, app icons
-│   │   ├── sitemap.xml, robots.txt, site.webmanifest
-│   │   └── vector-maze-background.html # Standalone prototype of the background (not linked from the site)
-│   ├── Program.cs                      # Service registration and HTTP pipeline
-│   └── appsettings.json                # Logging and non-secret email settings
-├── samelhag.dev.AppHost/               # Aspire app host for local orchestration
-├── samelhag.dev.ServiceDefaults/       # OpenTelemetry, health checks, service discovery, resilience
-├── specs/                              # Spec Kit specs, plans, and tasks (001–007)
-├── .specify/                           # Spec Kit constitution, templates, and scripts
-├── .claude/commands/                   # /speckit.* agent commands
-├── .github/workflows/dotnet.yml        # Build, publish, and deploy to IIS
-├── samelhag.dev.slnx                   # Solution file
-└── PERFORMANCE.md                      # Earlier performance-optimization notes
+│   │   ├── App.razor              Document shell
+│   │   ├── Layout/                MainLayout (header, drawer), NavMenu, SiteFooter, SiteTheme
+│   │   ├── Pages/                 One component per route
+│   │   └── Shared/                Seo, PageHeader, ProjectCard, AirfoilGlyph, Icon
+│   ├── Data/                      SiteInfo, ProjectCatalog
+│   ├── Models/                    ContactFormModel
+│   ├── Services/                  EmailService, ContactRateLimiter
+│   ├── wwwroot/                   app.css, js/, images, sitemap.xml, robots.txt, manifest
+│   └── web.config                 IIS settings (removes X-Powered-By)
+├── samelhag.dev.AppHost/          Aspire host for local development
+├── samelhag.dev.ServiceDefaults/  OpenTelemetry, health checks, resilience
+├── tests/
+│   ├── samelhag.dev.Tests/        xUnit tests
+│   └── simulation/validate.cjs    Solver validation
+├── prototypes/                    Early background prototype (not served)
+├── specs/, .specify/              Spec Kit specs and templates
+└── .github/workflows/dotnet.yml   Build, test, deploy, smoke test, rollback
 ```
 
----
+## Getting started
 
-## 🚀 Getting started
-
-### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The Aspire AppHost SDK restores from NuGet, so no workload install is needed.
-- Optionally, Visual Studio, VS Code with C# Dev Kit, or JetBrains Rider
-
-### Run locally
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), plus Node 22 for the solver validation.
 
 ```bash
 git clone https://github.com/SamElhagDev/samelhag.dev.git
 cd samelhag.dev
+dotnet run --project samelhag.dev            # http://localhost:5264
+dotnet run --project samelhag.dev.AppHost    # with the Aspire dashboard
+dotnet test samelhag.dev.slnx
+node tests/simulation/validate.cjs
 ```
 
-**With the Aspire dashboard** (logs, traces, and metrics):
+### Contact form email
 
-```bash
-dotnet run --project samelhag.dev.AppHost
-```
-
-The dashboard opens at `https://localhost:17296`. If the browser doesn't open, use the login link printed in the console. Open the site from the dashboard's resource list. If the browser rejects the certificate, trust the development certificate with `dotnet dev-certs https --trust`.
-
-**Or run the web app directly:**
-
-```bash
-dotnet run --project samelhag.dev
-```
-
-The site is served at `http://localhost:5264`. Add `--launch-profile https` to also serve `https://localhost:7063`.
-
-### Configure the contact form (optional)
-
-The site runs without email credentials. Until they're configured, form submissions show an error message and log the failure.
-
-Non-secret settings (`Host`, `Port`, `SenderEmail`, `SenderName`, `RecipientEmail`) live under `EmailSettings` in `appsettings.json`. SMTP credentials are read from the `samelhagdevSMTP` configuration section. For local development, keep them in user secrets:
+The site runs without SMTP credentials; the form then shows an error and logs the failure. Non-secret settings (`Host`, `Port`, `SenderEmail`, `SenderName`, `RecipientEmail`) are under `EmailSettings` in `appsettings.json`. Credentials come from the `samelhagdevSMTP` section:
 
 ```bash
 dotnet user-secrets set "samelhagdevSMTP:Username" "you@gmail.com" --project samelhag.dev
 dotnet user-secrets set "samelhagdevSMTP:Password" "your-app-password" --project samelhag.dev
 ```
 
-With Gmail, use an [App Password](https://myaccount.google.com/apppasswords), which requires 2-Step Verification. In production, supply the same keys as environment variables: `samelhagdevSMTP__Username` and `samelhagdevSMTP__Password`.
+With Gmail, use an [App Password](https://myaccount.google.com/apppasswords). In production, set `samelhagdevSMTP__Username` and `samelhagdevSMTP__Password` as environment variables.
 
-### Build and publish
+## Editing content
 
-```bash
-dotnet build samelhag.dev.slnx
-```
-
-```bash
-dotnet publish samelhag.dev/samelhag.dev.csproj -c Release -o ./publish
-```
-
----
-
-## ✏️ Editing content
-
-| To change… | Edit |
+| To change | Edit |
 |---|---|
-| Name, role, email, location, social links, navigation | `samelhag.dev/Data/SiteInfo.cs` |
-| Portfolio entries and which one is featured | `samelhag.dev/Data/Projects.cs` |
-| Colours, type scale, spacing | `:root` tokens in `wwwroot/app.css` **and** `Components/Layout/SiteTheme.cs` |
+| Name, email, location, social links, navigation | `samelhag.dev/Data/SiteInfo.cs` |
+| Projects and which one is featured | `samelhag.dev/Data/Projects.cs` |
+| Colours, type, spacing | `:root` in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs` |
 | Command palette entries | `ACTIONS` in `wwwroot/js/command-palette.js` |
 | Pages submitted to search engines | `wwwroot/sitemap.xml` |
 
-**Adding a page:** create a component with an `@page` route, a `<Seo>` block, and a `<PageHeader>`. Then add it to `SiteInfo.Navigation` (if it belongs in the menu), `sitemap.xml`, and the command palette. The palette's entries are hard-coded in JavaScript, so they don't pick up changes to `SiteInfo`.
+To add a page, create a component with an `@page` route, a `<Seo>` block, and a `<PageHeader>`, then add it to `SiteInfo.Navigation` if it belongs in the menu, to `sitemap.xml`, and to the command palette.
 
----
+## Deployment
 
-## 🚢 Deployment
+Every push to `main` runs `.github/workflows/dotnet.yml` on a self-hosted Windows runner that also hosts IIS:
 
-[`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) runs on every push to `main`, on a self-hosted Windows runner that also hosts IIS:
+1. Build in Release, run the xUnit tests, and run the solver validation
+2. Publish the web project
+3. Back up the current deployment, stop the site and app pool, copy the new build, and start them again
+4. Smoke-test `/`, `/projects`, `/heatsimulation`, and `/contact`; if any fails, restore the backup
 
-1. Restore, build in Release, and run `dotnet test` (there are no test projects yet, so this step passes trivially)
-2. Publish the web project (not the AppHost) to `./publish`
-3. Stop the IIS site `SamElhagDev` and the app pool `SamElhag.Dev`, waiting up to 120 seconds for the pool to stop
-4. Copy the published output to `C:\inetpub\sites\SamElhagDev`
-5. Start the app pool and the site
+The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind nginx, which adds the security headers (CSP, HSTS, frame and referrer policies). That configuration lives on the server, not in this repository.
 
-The server needs the `samelhagdevSMTP` credentials set as environment variables for the contact form to deliver mail.
+## Spec-driven development
 
----
-
-## 📐 Spec-driven development
-
-Features are designed with Spec Kit. Each gets a spec, plan, research notes, and task list under `specs/`, checked against the project constitution in `.specify/memory/constitution.md`. The `/speckit.*` commands in `.claude/commands/` drive the workflow.
+Features are designed with [Spec Kit](https://github.com/github/spec-kit). Each has a spec, plan, and task list under `specs/`, checked against `.specify/memory/constitution.md`.
 
 | Spec | Feature | Status |
 |---|---|---|
-| `001-cfd-simulation-performance` | Typed-array, single-`ImageData` rendering for the solver | ✅ Shipped |
-| `002-about-conveyor` | Conveyor-belt timeline on the About page | ↩️ Superseded by the Words / Model About page |
-| `003-about-timeline-cleanup` | "Path So Far" timeline redesign | ↩️ Superseded by the Words / Model About page |
-| `004-contact-email-send` | MailKit-backed contact form | ✅ Shipped |
-| `005-home-page-prune-polish` | Identity-first hero and tiered tech stack | ✅ Shipped |
-| `006-command-palette` | ⌘K / Ctrl+K command palette | ✅ Shipped |
-| `007-ide-theme` | Flat IDE / terminal "Copper & Black" re-theme | ✅ Shipped |
+| `001-cfd-simulation-performance` | Typed-array, single-`ImageData` rendering | Shipped; solver since rewritten |
+| `002-about-conveyor` | Conveyor-belt timeline on About | Superseded |
+| `003-about-timeline-cleanup` | "Path So Far" timeline | Superseded |
+| `004-contact-email-send` | MailKit contact form | Shipped |
+| `005-home-page-prune-polish` | Home page hero and tech stack | Superseded by the current home page |
+| `006-command-palette` | Ctrl/⌘K command palette | Shipped |
+| `007-ide-theme` | Copper and black theme | Shipped, since revised (palette and type) |
 
-Status reflects the current code. The status fields and task checkboxes inside individual spec documents weren't always updated after implementation.
+## License
 
----
+[GNU Affero General Public License v3.0](LICENSE).
 
-## 📝 License
+## Contact
 
-Licensed under the **GNU Affero General Public License v3.0**. See [LICENSE](LICENSE) for details.
-
----
-
-## 📬 Contact
-
-**Sam Elhag**, Mechanical & Software Engineer, Pittsburgh, PA
-
-- 🌐 [samelhag.dev](https://samelhag.dev)
-- 📧 sami.eltaj.elhag@gmail.com
-- 💼 [LinkedIn](https://www.linkedin.com/in/sam-elhag-b82312102/)
-- 🐙 [GitHub](https://github.com/SamElhagDev)
-- 🐦 [X (@SamEElhag)](https://x.com/SamEElhag)
+Sam Elhag, [samelhag.dev](https://samelhag.dev) · sami.eltaj.elhag@gmail.com · [GitHub](https://github.com/SamElhagDev) · [LinkedIn](https://www.linkedin.com/in/sam-elhag-b82312102/)

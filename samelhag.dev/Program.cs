@@ -15,6 +15,8 @@ builder.Services.Configure<EmailSettings>(options =>
     }
 });
 builder.Services.AddTransient<IEmailService, EmailService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(sp => new ContactRateLimiter(sp.GetRequiredService<TimeProvider>()));
 
 builder.AddServiceDefaults();
 
@@ -40,6 +42,17 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    // Page endpoints accept only GET and POST by default, so HEAD (used by uptime monitors and link
+    // checkers) got 405. Allow it; the server sends the GET headers without a body.
+    .Add(endpoint =>
+    {
+        if (endpoint.Metadata.OfType<HttpMethodMetadata>().FirstOrDefault() is { } methods
+            && !methods.HttpMethods.Contains(HttpMethods.Head))
+        {
+            endpoint.Metadata.Remove(methods);
+            endpoint.Metadata.Add(new HttpMethodMetadata([.. methods.HttpMethods, HttpMethods.Head]));
+        }
+    });
 
 app.Run();

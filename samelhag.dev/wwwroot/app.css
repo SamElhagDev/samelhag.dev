@@ -31,17 +31,18 @@
     --bc-text-faint:     #6e5a48;   /* decoration only, never text that must be read */
 
     /* Copper accent: flat fills and hairlines, never gradients or glow */
-    --bc-accent:        #f97316;
-    --bc-accent-light:  #fb923c;
-    --bc-accent-deep:   #ea580c;
-    --bc-on-accent:     #0e0c0a;    /* text on copper fills  7:1 */
-    --bc-accent-dim:    rgba(249, 115, 22, 0.10);
-    --bc-accent-border: rgba(249, 115, 22, 0.28);
+    --bc-accent:        #c8743c;    /* fills and hairlines; 5.0:1 on surface */
+    --bc-accent-light:  #e0925a;    /* copper text and links 7.0:1 on surface */
+    --bc-accent-deep:   #a95b2a;    /* decoration only (3.5:1), never text */
+    --bc-on-accent:     #0e0c0a;    /* text on copper fills  5.6:1 */
+    --bc-accent-dim:    rgba(200, 116, 60, 0.10);
+    --bc-accent-border: rgba(200, 116, 60, 0.28);
 
     /* Type */
-    --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-    --font-mono:    'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    /* One family: IBM Plex Sans for text and headings, IBM Plex Mono for code and labels */
+    --font-sans:    'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-display: var(--font-sans);
+    --font-mono:    'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
     --text-2xs:     0.75rem;
     --text-xs:      0.8125rem;
@@ -53,8 +54,8 @@
     --text-3xl:     clamp(2.1rem, 1.6rem + 2.2vw, 3.25rem);
     --text-display: clamp(2.75rem, 1.8rem + 3.6vw, 4.5rem);
 
-    --tracking-tight:   -0.025em;
-    --tracking-display: -0.035em;
+    --tracking-tight:   -0.015em;
+    --tracking-display: -0.025em;
     --tracking-label:    0.08em;
 
     /* Space: 4px base */
@@ -107,7 +108,6 @@ body {
     font-size: var(--text-base);
     font-weight: 400;
     line-height: 1.65;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -138,7 +138,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 code, kbd, pre, samp { font-family: var(--font-mono); }
 table { border-collapse: collapse; }
 
-::selection { background: rgba(249, 115, 22, 0.35); color: var(--bc-text-primary); }
+::selection { background: rgba(200, 116, 60, 0.35); color: var(--bc-text-primary); }
 
 :where(a, button, summary, [tabindex], input[type="range"]):focus-visible {
     outline: 2px solid var(--bc-accent-light);
@@ -206,9 +206,6 @@ h1:focus, main:focus { outline: none; }
     text-transform: uppercase;
 }
 
-/* Terminal-path eyebrow, e.g. "~/projects" */
-.eyebrow--path { letter-spacing: 0.02em; text-transform: none; }
-
 .display       { font-size: var(--text-display); line-height: 1.02; letter-spacing: var(--tracking-display); }
 .page-title    { font-size: var(--text-3xl); line-height: 1.08; letter-spacing: -0.03em; }
 .section-title { font-size: var(--text-2xl); }
@@ -225,7 +222,6 @@ h1:focus, main:focus { outline: none; }
 
 .muted       { color: var(--bc-text-muted); }
 .mono        { font-family: var(--font-mono); }
-.text-accent { color: var(--bc-accent-light); }
 
 /* ── 5. Components ─────────────────────────────────────────────────────── */
 .icon {
@@ -321,30 +317,7 @@ h1:focus, main:focus { outline: none; }
     background: var(--bc-accent);
 }
 
-.card--interactive { transition: border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out); }
-.card--interactive:hover,
-.card--interactive:focus-within { border-color: var(--bc-accent-border); background: var(--bc-bg-elevated); }
-
-.card--dashed { border-style: dashed; border-color: var(--bc-border-strong); background: transparent; }
-
-.card__head  { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .card__title { font-size: var(--text-xl); }
-
-.icon-tile {
-    --tile: 2.75rem;
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: var(--tile);
-    height: var(--tile);
-    border: 1px solid var(--bc-accent-border);
-    border-radius: var(--bc-radius-lg);
-    background: var(--bc-accent-dim);
-    color: var(--bc-accent-light);
-    font-size: calc(var(--tile) * 0.5);
-}
-.icon-tile--sm { --tile: 2.25rem; }
-.icon-tile--lg { --tile: 3.5rem; }
 
 /* Tags */
 .tag-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -362,8 +335,6 @@ h1:focus, main:focus { outline: none; }
     line-height: 1.5;
     white-space: nowrap;
 }
-.tag--accent { border-color: var(--bc-accent-border); color: var(--bc-accent-light); }
-.tag--strong { color: var(--bc-text-primary); }
 
 /* Inline metrics, e.g. "134,400 nodes · Mach 0.3" */
 .metric-list {
@@ -408,6 +379,7 @@ h1:focus, main:focus { outline: none; }
 }
 .segmented__btn {
     display: inline-flex;
+    text-decoration: none;
     align-items: center;
     gap: 0.4rem;
     padding: 0.4rem 0.9rem;
@@ -421,7 +393,8 @@ h1:focus, main:focus { outline: none; }
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 .segmented__btn:hover { color: var(--bc-text-primary); }
-.segmented__btn[aria-pressed="true"] {
+.segmented__btn[aria-pressed="true"],
+.segmented__btn[aria-current="page"] {
     background: var(--bc-bg-elevated);
     box-shadow: inset 0 0 0 1px var(--bc-accent-border);
     color: var(--bc-accent-light);
@@ -600,8 +573,30 @@ h1:focus, main:focus { outline: none; }
     .menu-toggle { display: none; }
 }
 
-/* Mobile drawer (MudDrawer) */
-.site-drawer.mud-drawer { border-left: 1px solid var(--bc-border); }
+/* Mobile drawer: plain markup in MainLayout, opened and closed by site-interop.js */
+.drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background: rgba(8, 7, 6, 0.6);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+}
+.site-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1301;
+    width: min(300px, 85vw);
+    border-left: 1px solid var(--bc-border);
+    background: var(--bc-bg-primary);
+    transform: translateX(100%);
+    transition: transform var(--dur) var(--ease-out);
+}
+.drawer-backdrop[hidden],
+.site-drawer[hidden] { display: none; }
+.drawer-is-open .drawer-backdrop { opacity: 1; }
+.drawer-is-open .site-drawer { transform: none; }
+.drawer-is-open body { overflow: hidden; }
 
 .drawer-panel {
     display: flex;

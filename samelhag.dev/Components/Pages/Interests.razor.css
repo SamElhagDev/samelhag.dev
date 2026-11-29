@@ -1,0 +1,18 @@
+.interests {
+    display: grid;
+    gap: var(--space-6) var(--space-7);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.interests__title {
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--bc-border);
+    font-size: var(--text-lg);
+}
+
+.interests__list {
+    display: grid;
+    gap: 0.35rem;
+    color: var(--bc-text-body);
+}

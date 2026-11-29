@@ -1,15 +1,13 @@
 @page "/error"
 @using System.Diagnostics
-@* Rendered statically: it reads HttpContext, which interactive rendering doesn't provide. *@
-@attribute [ExcludeFromInteractiveRouting]
+@* Rendered statically, like every page except Contact, so it can read HttpContext. *@
 
 <Seo Title="Error" Description="Something went wrong while processing your request." Path="/error" NoIndex="true" />
 
 <div class="container">
     <header class="page-header">
-        <p class="eyebrow eyebrow--path">~/error</p>
         <h1 class="page-title">Something went wrong</h1>
-        <p class="lead">An error occurred while processing your request. Please try again, or head back to the home page.</p>
+        <p class="lead">Something broke on the server while loading this page. Try again, or go back to the home page.</p>
     </header>
 
     <div class="stack">

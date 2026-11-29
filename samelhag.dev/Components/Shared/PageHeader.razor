@@ -1,6 +1,9 @@
-@* Inner-page header: a terminal-path eyebrow, the page's single h1, and an optional lead. *@
+@* Inner-page header: an optional eyebrow, the page's single h1, and an optional lead. *@
 <header class="page-header @Class">
-    <p class="eyebrow eyebrow--path">@Eyebrow</p>
+    @if (Eyebrow is not null)
+    {
+        <p class="eyebrow">@Eyebrow</p>
+    }
     <h1 class="page-title">@Title</h1>
     @if (ChildContent is not null)
     {
@@ -9,8 +12,8 @@
 </header>
 
 @code {
-    /// <summary>Route shown as a terminal path, e.g. "~/projects".</summary>
-    [Parameter, EditorRequired] public string Eyebrow { get; set; } = "~/";
+    /// <summary>Short label above the title, e.g. "Case study".</summary>
+    [Parameter] public string? Eyebrow { get; set; }
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 

@@ -11,10 +11,10 @@
     <meta name="author" content="@SiteInfo.Name" />
     <ResourcePreloader />
 
-    @* Variable fonts: one file per family rather than one per weight. *@
+    @* IBM Plex Sans (variable) for text and headings, IBM Plex Mono for code and labels. *@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=JetBrains+Mono:wght@400..700&family=Space+Grotesk:wght@400..700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400..700&display=swap" />
 
     @* MudBlazor first, so the site's own styles win on specificity alone. *@
     <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
@@ -29,14 +29,14 @@
     @((MarkupString)StructuredDataScript)
 
     <ImportMap />
-    <HeadOutlet @rendermode="PageRenderMode" />
+    <HeadOutlet />
 </head>
 
 <body>
     @* Decorative animated maze behind every page; lives outside the router so it survives navigation. *@
     <canvas id="bg" class="maze-bg" data-permanent aria-hidden="true"></canvas>
 
-    <Routes @rendermode="PageRenderMode" />
+    <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
@@ -49,13 +49,8 @@
 </html>
 
 @code {
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
-    // Every page is prerendered, then becomes interactive — except pages marked
-    // [ExcludeFromInteractiveRouting] (the error page), which must stay static to read HttpContext.
-    private IComponentRenderMode? PageRenderMode =>
-        HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+    // Pages render as static HTML (with enhanced navigation between them). Only the contact form
+    // opts into @rendermode InteractiveServer, so reading the site doesn't hold a server connection open.
 
     // schema.org Person data for search engines. JsonSerializer escapes '<' and '&', so it is safe inside <script>.
     private static readonly string StructuredDataScript =

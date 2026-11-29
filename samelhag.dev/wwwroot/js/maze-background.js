@@ -55,10 +55,9 @@ function initMazeBackground() {
 
   var palette = {
     bg: '#0e0c0a',
-    gridNode: 'rgba(249, 115, 22, 0.06)',
-    particle: ['#f97316','#fb923c','#ea580c','#a89070','#f59e0b','#d97706','#fbbf24','#b45309'],
-    symbol: '#a89070',
-    glow: ['rgba(249,115,22,0.02)','rgba(234,88,12,0.015)','rgba(168,144,112,0.01)'],
+    gridNode: 'rgba(200, 116, 60, 0.06)',
+    particle: ['#c8743c','#e0925a','#a95b2a','#a89070','#d9844a','#b8692f','#e39a66','#8f4f25'],
+    glow: ['rgba(200, 116, 60,0.02)','rgba(169, 91, 42,0.015)','rgba(168,144,112,0.01)'],
   };
 
   var cols = 0, rows = 0;
@@ -66,7 +65,6 @@ function initMazeBackground() {
   var adj = {};
   var particles = [];
   var pulses = [];
-  var symbols = [];
 
   // Track last known dimensions to prevent unnecessary resizes
   var lastW = 0, lastH = 0;
@@ -182,7 +180,7 @@ function initMazeBackground() {
   function drawMaze() {
     if (!maze) return;
     ctx.lineWidth = 0.8;
-    ctx.strokeStyle = 'rgba(249, 115, 22, 0.06)';
+    ctx.strokeStyle = 'rgba(200, 116, 60, 0.06)';
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var x = c * CELL, y = r * CELL;
@@ -194,35 +192,11 @@ function initMazeBackground() {
       for (var c = 0; c < cols; c++) {
         var conns = (adj[nodeKey(r,c)] || []).length;
         if (conns >= 2) {
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.07)';
+          ctx.fillStyle = 'rgba(200, 116, 60, 0.07)';
           ctx.beginPath(); ctx.arc(c * CELL, r * CELL, 2, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
-  }
-
-  function drawCorridorArrows() {
-    if (!maze) return;
-    ctx.globalAlpha = 0.08;
-    var phase = time * 1.5;
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        var x = c * CELL, y = r * CELL;
-        if (maze[r][c].right) {
-          var t = ((phase + r * 0.5 + c * 0.3) % 2) / 2;
-          var ax = x + CELL * t;
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath(); ctx.moveTo(ax + 4, y); ctx.lineTo(ax - 2, y - 2.5); ctx.lineTo(ax - 2, y + 2.5); ctx.closePath(); ctx.fill();
-        }
-        if (maze[r][c].down) {
-          var t2 = ((phase + r * 0.3 + c * 0.5) % 2) / 2;
-          var ay = y + CELL * t2;
-          ctx.fillStyle = '#fb923c';
-          ctx.beginPath(); ctx.moveTo(x, ay + 4); ctx.lineTo(x - 2.5, ay - 2); ctx.lineTo(x + 2.5, ay - 2); ctx.closePath(); ctx.fill();
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
   }
 
   function drawGlows() {
@@ -239,35 +213,6 @@ function initMazeBackground() {
       grad.addColorStop(0, g.color); grad.addColorStop(1, 'transparent');
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
     }
-  }
-
-  function drawAxesHint() {
-    var ox = 45, oy = H - 45, len = 35;
-    ctx.save(); ctx.globalAlpha = 0.1; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-    ctx.strokeStyle = '#fb923c';
-    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + len, oy); ctx.stroke();
-    ctx.fillStyle = '#fb923c'; ctx.font = '12px serif'; ctx.fillText('x', ox + len + 5, oy + 4);
-    ctx.strokeStyle = '#a89070';
-    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - len); ctx.stroke();
-    ctx.fillStyle = '#a89070'; ctx.fillText('y', ox - 4, oy - len - 8);
-    ctx.fillStyle = '#f5ede0'; ctx.beginPath(); ctx.arc(ox, oy, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  function drawBasisVectors() {
-    var cx = W * 0.88, cy = H * 0.12, rad = 45, angle = time * 0.35;
-    ctx.save(); ctx.globalAlpha = 0.1; ctx.translate(cx, cy); ctx.lineWidth = 2; ctx.lineCap = 'round';
-    var ix = Math.cos(angle) * rad, iy = Math.sin(angle) * rad * 0.35;
-    ctx.strokeStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ix, iy); ctx.stroke();
-    ctx.fillStyle = '#fb923c'; ctx.font = '13px serif'; ctx.fillText('î', ix + 7, iy);
-    var jx = Math.cos(angle + Math.PI/2) * rad, jy = Math.sin(angle + Math.PI/2) * rad * 0.35;
-    ctx.strokeStyle = '#a89070'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(jx, jy); ctx.stroke();
-    ctx.fillStyle = '#a89070'; ctx.fillText('ĵ', jx + 7, jy);
-    var ky = -Math.abs(Math.sin(angle * 0.6)) * rad;
-    ctx.strokeStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, ky); ctx.stroke();
-    ctx.fillStyle = '#f97316'; ctx.fillText('k̂', 7, ky - 5);
-    ctx.fillStyle = '#f5ede0'; ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
   }
 
   function makeParticle() {
@@ -378,34 +323,14 @@ function initMazeBackground() {
     ctx.fillStyle = p.color; ctx.fill(); ctx.globalAlpha = 1;
   }
 
-  var mathSymbols = ['∇','×','·','∂','∫','→','⟨v⟩','λ','Σ','θ','φ','ω','∞','Δ','∈','⊗','‖v‖','det','curl','div','grad','∠','⊥','∥'];
-  function makeSymbol() {
-    return { x: Math.random()*W, y: Math.random()*H,
-      symbol: mathSymbols[Math.floor(Math.random()*mathSymbols.length)],
-      size: 14+Math.random()*22, vy: -0.08-Math.random()*0.15,
-      maxAlpha: 0.035+Math.random()*0.045, life: Math.random()*800,
-      maxLife: 700+Math.random()*900, rotation: Math.random()*Math.PI*2,
-      rotSpeed: (Math.random()-0.5)*0.002 };
-  }
-  function tickSymbol(s) { s.y += s.vy; s.rotation += s.rotSpeed; s.life++; if (s.life > s.maxLife) { var ns = makeSymbol(); for (var k in ns) s[k] = ns[k]; } }
-  function renderSymbol(s) {
-    var fi = Math.min(1, s.life/120), fo = Math.min(1, (s.maxLife-s.life)/120);
-    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rotation);
-    ctx.globalAlpha = s.maxAlpha * fi * fo;
-    ctx.font = s.size + "px 'Cambria Math', 'Latin Modern Math', serif";
-    ctx.fillStyle = palette.symbol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(s.symbol, 0, 0); ctx.restore();
-  }
-
   doResize(true); // Force initial resize
   buildMaze();
 
-  var pCount = Math.min(60, Math.floor((W * H) / 16000)); // dimmed for IDE theme
+  // Kept sparse so the background stays behind the content.
+  var pCount = Math.min(30, Math.floor((W * H) / 32000));
   for (var i = 0; i < pCount; i++) { var p = makeParticle(); pickNext(p); particles.push(p); }
-  var plCount = Math.min(20, Math.floor((W * H) / 40000)); // Reduced from 40
+  var plCount = Math.min(10, Math.floor((W * H) / 80000));
   for (var i = 0; i < plCount; i++) { pulses.push(makePulse()); }
-  var sCount = Math.min(15, Math.floor((W * H) / 80000)); // Reduced from 25
-  for (var i = 0; i < sCount; i++) { symbols.push(makeSymbol()); }
 
 
   var frameCount = 0;
@@ -448,11 +373,9 @@ function initMazeBackground() {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = palette.bg; ctx.fillRect(0, 0, W, H);
 
-    drawGlows(); drawMaze(); drawCorridorArrows();
-    for (var i = 0; i < symbols.length; i++) { tickSymbol(symbols[i]); renderSymbol(symbols[i]); }
+    drawGlows(); drawMaze();
     for (var i = 0; i < pulses.length; i++) { tickPulse(pulses[i]); renderPulse(pulses[i]); }
     for (var i = 0; i < particles.length; i++) { tickParticle(particles[i]); renderParticle(particles[i]); }
-    drawBasisVectors(); drawAxesHint();
 
     frameCount++;
   }
@@ -462,6 +385,8 @@ function initMazeBackground() {
 
     // Throttle to target FPS
     if (currentTime - lastFrameTime < frameInterval) return;
+    // Hold still behind the live simulation, which needs the CPU and the viewer's attention.
+    if (document.getElementById('simulationCanvas') && frameCount > 0) return;
     lastFrameTime = currentTime;
     drawFrame();
   }

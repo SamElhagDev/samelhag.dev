@@ -12,7 +12,7 @@ public static class SiteInfo
     public const string Name = "Sam Elhag";
     public const string Alias = "Sam.E";
     public const string Role = "Mechanical & Software Engineer";
-    public const string Tagline = "Always Learning, Always Building.";
+    public const string Tagline = "Mechanical engineer by degree, software developer by trade.";
 
     /// <summary>Canonical production origin, used for canonical and Open Graph URLs.</summary>
     public const string BaseUrl = "https://samelhag.dev";
@@ -20,8 +20,6 @@ public static class SiteInfo
     public const string OgImageAlt = "Sam Elhag, Mechanical & Software Engineer: a NACA 0012 airfoil with streamlines on a dark background.";
 
     public const string Email = "sami.eltaj.elhag@gmail.com";
-    public const string Phone = "+1 (304) 435-8767";
-    public const string PhoneHref = "tel:+13044358767";
     public const string Location = "Pittsburgh, PA";
 
     public const string GitHubUrl = "https://github.com/SamElhagDev";

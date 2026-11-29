@@ -4,6 +4,13 @@ on:
   push:
     branches: [ "main" ]
 
+env:
+  SITE_NAME: SamElhagDev
+  APP_POOL: SamElhag.Dev
+  SITE_PATH: C:\inetpub\sites\SamElhagDev
+  BACKUP_PATH: C:\inetpub\sites\SamElhagDev.previous
+  SITE_URL: https://samelhag.dev
+
 jobs:
   build:
     runs-on: self-hosted
@@ -14,7 +21,11 @@ jobs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '10.x'
-        dotnet-quality: 'preview'
+
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
 
     - name: Restore dependencies
       run: dotnet restore
@@ -25,22 +36,28 @@ jobs:
     - name: Test
       run: dotnet test --no-build --verbosity normal --configuration Release
 
+    # The simulation pages quote these numbers; this keeps them true.
+    - name: Validate simulation
+      run: node tests/simulation/validate.cjs
+
     - name: Publish
       run: dotnet publish ./samelhag.dev/samelhag.dev.csproj --configuration Release --output ./publish
 
-    - name: Stop IIS Site
+    - name: Back up current deployment
+      id: backup
       run: |
-        Import-Module WebAdministration
-        Stop-WebSite -Name "SamElhagDev"
+        if (Test-Path $env:BACKUP_PATH) { Remove-Item $env:BACKUP_PATH -Recurse -Force }
+        if (Test-Path $env:SITE_PATH) { Copy-Item $env:SITE_PATH $env:BACKUP_PATH -Recurse }
       shell: powershell
 
-    - name: Stop IIS App Pool
+    - name: Stop IIS site and app pool
       run: |
         Import-Module WebAdministration
-        Stop-WebAppPool -Name "SamElhag.Dev"
+        Stop-WebSite -Name $env:SITE_NAME
+        Stop-WebAppPool -Name $env:APP_POOL
         $timeout = 120
         $elapsed = 0
-        while ((Get-WebAppPoolState -Name "SamElhag.Dev").Value -ne "Stopped") {
+        while ((Get-WebAppPoolState -Name $env:APP_POOL).Value -ne "Stopped") {
           if ($elapsed -ge $timeout) { throw "App pool did not stop within $timeout seconds" }
           Start-Sleep -Seconds 1
           $elapsed++
@@ -50,17 +67,47 @@ jobs:
 
     - name: Deploy to IIS
       run: |
-        Copy-Item -Path "./publish/*" -Destination "C:\inetpub\sites\SamElhagDev" -Recurse -Force
+        Copy-Item -Path "./publish/*" -Destination $env:SITE_PATH -Recurse -Force
       shell: powershell
 
-    - name: Start IIS App Pool
+    - name: Start IIS app pool and site
       run: |
         Import-Module WebAdministration
-        Start-WebAppPool -Name "SamElhag.Dev"
+        Start-WebAppPool -Name $env:APP_POOL
+        Start-WebSite -Name $env:SITE_NAME
       shell: powershell
 
-    - name: Start IIS Site
+    # Fails the run (and triggers the rollback below) if the new build doesn't serve its main pages.
+    - name: Smoke test
+      run: |
+        $paths = '/', '/projects', '/heatsimulation', '/contact'
+        foreach ($path in $paths) {
+          $ok = $false
+          for ($attempt = 1; $attempt -le 12 -and -not $ok; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri ($env:SITE_URL + $path) -UseBasicParsing -TimeoutSec 15
+              $ok = $response.StatusCode -eq 200
+            } catch {
+              Start-Sleep -Seconds 5
+            }
+          }
+          if (-not $ok) { throw "$path did not return 200 after deployment" }
+          Write-Host "$path OK"
+        }
+      shell: powershell
+
+    - name: Roll back to previous deployment
+      if: failure() && steps.backup.outcome == 'success'
       run: |
         Import-Module WebAdministration
-        Start-WebSite -Name "SamElhagDev"
+        if (-not (Test-Path $env:BACKUP_PATH)) { throw "No backup to restore" }
+        Stop-WebSite -Name $env:SITE_NAME
+        Stop-WebAppPool -Name $env:APP_POOL
+        $elapsed = 0
+        while ((Get-WebAppPoolState -Name $env:APP_POOL).Value -ne "Stopped" -and $elapsed -lt 120) { Start-Sleep -Seconds 1; $elapsed++ }
+        Remove-Item "$env:SITE_PATH\*" -Recurse -Force
+        Copy-Item "$env:BACKUP_PATH\*" $env:SITE_PATH -Recurse -Force
+        Start-WebAppPool -Name $env:APP_POOL
+        Start-WebSite -Name $env:SITE_NAME
+        Write-Host "Restored the previous deployment"
       shell: powershell

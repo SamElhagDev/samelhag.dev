@@ -11,46 +11,16 @@
     padding-bottom: 0;
 }
 
-.about-panel__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-5);
-}
-
-.about-panel__name {
-    color: var(--bc-text-primary);
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
 /* ── Words view ── */
-.profile {
+.about-words {
     display: grid;
-    gap: var(--space-5);
-    padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    border: 1px solid var(--bc-accent-border);
-    border-radius: var(--bc-radius);
-    background: var(--bc-bg-deep);
+    gap: var(--space-7);
+    max-width: 68ch;
 }
 
-.profile__row {
-    display: grid;
-    gap: var(--space-1);
-}
-
-.profile dt {
-    color: var(--bc-accent-light);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 0.04em;
-}
-
-.profile dd {
-    max-width: 70ch;
-    color: var(--bc-text-body);
-    line-height: 1.75;
+.about-words__title {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-xl);
 }
 
 /* ── Model view ── */
@@ -78,18 +48,8 @@
     transition: border-color var(--dur) var(--ease-out);
 }
 
-.code-card:hover {
-    border-color: var(--bc-accent-border);
-}
-
-.code-card__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-}
-
 .code-card__name {
+    margin-bottom: var(--space-3);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -136,22 +96,16 @@
 
 /* Syntax colours (copper IDE theme). The code arrives as MarkupString, which carries no
    CSS-isolation attribute, so these reach it through ::deep. */
-.about-panel ::deep .syn-kw      { color: #fb923c; }
-.about-panel ::deep .syn-tp      { color: #f97316; }
+.about-panel ::deep .syn-kw      { color: #e0925a; }
+.about-panel ::deep .syn-tp      { color: #c8743c; }
 .about-panel ::deep .syn-prop    { color: #f5ede0; }
 .about-panel ::deep .syn-str     { color: #a89070; }
 .about-panel ::deep .syn-num     { color: #d4a574; }
 .about-panel ::deep .syn-comment { color: #8a765f; } /* 4.6:1 on the code well */
 .about-panel ::deep .syn-iface--d,
-.about-panel ::deep .syn-iface--g { color: #fb923c; }
+.about-panel ::deep .syn-iface--g { color: #e0925a; }
 .about-panel ::deep .syn-iface--a,
-.about-panel ::deep .syn-iface--m { color: #ea580c; }
+.about-panel ::deep .syn-iface--m { color: #d9844a; }
 .about-panel ::deep .syn-iface--e,
 .about-panel ::deep .syn-iface--p { color: #a89070; }
 
-@media (min-width: 760px) {
-    .profile__row {
-        grid-template-columns: 14rem 1fr;
-        gap: var(--space-5);
-    }
-}

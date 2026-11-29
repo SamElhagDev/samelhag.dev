@@ -8,8 +8,8 @@ namespace samelhag.dev.Components.Layout;
 /// </summary>
 public static class SiteTheme
 {
-    private static readonly string[] Sans = ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"];
-    private static readonly string[] Display = ["Space Grotesk", "Inter", "system-ui", "sans-serif"];
+    private static readonly string[] Sans = ["IBM Plex Sans", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"];
+    private static readonly string[] Display = Sans;
 
     public static readonly MudTheme Theme = new()
     {
@@ -23,14 +23,14 @@ public static class SiteTheme
             DrawerBackground = "#131110",
             DrawerText = "#f5ede0",
             DrawerIcon = "#a89070",
-            Primary = "#f97316",
-            PrimaryContrastText = "#0e0c0a", // dark text on copper: 7:1 (white was 2.8:1)
+            Primary = "#c8743c",
+            PrimaryContrastText = "#0e0c0a", // dark text on copper: 5.6:1
             Secondary = "#a89070",
             SecondaryContrastText = "#0e0c0a",
             Tertiary = "#6e5a48",
-            Info = "#fb923c",
+            Info = "#e0925a",
             Success = "#22c55e",
-            Warning = "#fb923c",
+            Warning = "#e0925a",
             Error = "#f87171",
             TextPrimary = "#f5ede0",
             TextSecondary = "#a89070",

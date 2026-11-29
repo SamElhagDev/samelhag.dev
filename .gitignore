@@ -362,3 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /nul
+
+# Claude Code per-user settings (permissions, local paths)
+.claude/settings.local.json

@@ -38,7 +38,8 @@ public class EmailService(IOptions<EmailSettings> options, ILogger<EmailService>
             await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls);
             await client.AuthenticateAsync(_settings.Username, _settings.Password);
             await client.SendAsync(message);
-            logger.LogInformation("Contact email sent successfully from {Email}", model.Email);
+            // Visitors' addresses stay out of the logs; the email itself is the record.
+            logger.LogInformation("Contact email sent");
         }
         finally
         {

@@ -1,15 +1,13 @@
 @page "/heatsimulation"
-@implements IAsyncDisposable
-@inject IJSRuntime JS
 
 <Seo Title="Live Heat Transfer Simulation"
-     Description="Run the live NACA 0012 heat transfer simulation and adjust thermal diffusivity, airspeed, surface temperature, and angle of attack in real time."
+     Description="Run the live NACA 0012 heat transfer simulation: panel-method potential flow and a finite-difference energy equation, with diffusivity, airspeed, wall temperature, and angle of attack adjustable in real time."
      Path="/heatsimulation" />
 
-@* heatSimulation.js binds to the element ids below; keep them stable. *@
+@* Static page. site-interop.js starts heatSimulation.js, which binds to the element ids below; keep them stable. *@
 <div class="container container--wide">
-    <PageHeader Eyebrow="~/heatsimulation" Title="Transient heat transfer analysis">
-        NACA 0012 airfoil at Mach 0.3 with forced convection and thermal diffusion.
+    <PageHeader Eyebrow="Live simulation" Title="Transient heat transfer analysis">
+        A heated NACA 0012 airfoil in incompressible potential flow (up to Mach 0.3), solved with a panel method for the flow and finite differences for the temperature.
     </PageHeader>
 
     <p class="sim-backlink">
@@ -21,7 +19,7 @@
 
     <figure class="sim-figure">
         <div class="sim-frame">
-            <canvas id="simulationCanvas" class="sim-canvas" width="2800" height="1200"
+            <canvas id="simulationCanvas" class="sim-canvas" width="1680" height="720"
                     role="img" aria-label="Live temperature field and streamlines around a NACA 0012 airfoil"></canvas>
         </div>
         <figcaption id="hoverTemp" class="sim-readout">Hover over the canvas to see the temperature</figcaption>
@@ -31,12 +29,13 @@
         <h2 id="controls-title" class="sim-kicker">Parameters</h2>
         <div class="controls">
             <div class="control">
-                <label class="control__label" for="alphaSlider">Thermal diffusivity (α) <output id="alphaValue" for="alphaSlider">0.50</output></label>
-                <input type="range" id="alphaSlider" min="0.1" max="2.0" step="0.05" value="0.5" />
+                <label class="control__label" for="alphaSlider">Effective diffusivity α (m²/s) <output id="alphaValue" for="alphaSlider">0.25</output></label>
+                <input type="range" id="alphaSlider" min="0.1" max="1.0" step="0.05" value="0.25" />
             </div>
             <div class="control">
-                <label class="control__label" for="airspeedSlider">Airspeed (m/s) <output id="airspeedValue" for="airspeedSlider">100</output></label>
-                <input type="range" id="airspeedSlider" min="20" max="300" step="10" value="100" />
+                <label class="control__label" for="airspeedSlider">Airspeed (m/s) <output id="airspeedValue" for="airspeedSlider">50</output></label>
+                <input type="range" id="airspeedSlider" min="20" max="100" step="5" value="50" aria-describedby="machValue" />
+                <span id="machValue" class="control__hint">Mach 0.15</span>
             </div>
             <div class="control">
                 <label class="control__label" for="tempSlider">Surface temperature (K) <output id="tempValue" for="tempSlider">500</output></label>
@@ -45,6 +44,7 @@
             <div class="control">
                 <label class="control__label" for="aoaSlider">Angle of attack (°) <output id="aoaValue" for="aoaSlider">5</output></label>
                 <input type="range" id="aoaSlider" min="-10" max="15" step="1" value="5" />
+                <span class="control__hint">Re-solves the flow on release</span>
             </div>
         </div>
         <div class="cluster sim-actions">
@@ -59,20 +59,34 @@
         <h2 id="stats-title" class="sim-kicker">Live statistics</h2>
         <dl class="sim-stats">
             <div class="card stat">
-                <dt class="stat__label">Average heat flux</dt>
-                <dd id="heatFlux" class="stat__value">0 W/m²</dd>
+                <dt class="stat__label">Nusselt number</dt>
+                <dd id="nusselt" class="stat__value">0</dd>
+                <dd class="stat__hint">Measured from the wall temperature gradient</dd>
+            </div>
+            <div class="card stat">
+                <dt class="stat__label">Average wall heat flux</dt>
+                <dd id="heatFlux" class="stat__value">0 kW/m²</dd>
+                <dd class="stat__hint">Using k = ρ c<sub>p</sub> α</dd>
+            </div>
+            <div class="card stat">
+                <dt class="stat__label">Péclet number</dt>
+                <dd id="peclet" class="stat__value">200</dd>
+                <dd class="stat__hint">U∞c / α, which sets the temperature field</dd>
+            </div>
+            <div class="card stat">
+                <dt class="stat__label">Lift coefficient</dt>
+                <dd id="liftCoefficient" class="stat__value">0</dd>
+                <dd class="stat__hint">Panel method, inviscid</dd>
             </div>
             <div class="card stat">
                 <dt class="stat__label">Reynolds number</dt>
                 <dd id="reynolds" class="stat__value">0</dd>
+                <dd class="stat__hint">ρU∞c / μ for real air; for reference only</dd>
             </div>
             <div class="card stat">
-                <dt class="stat__label">Prandtl number</dt>
-                <dd id="prandtl" class="stat__value">0.71</dd>
-            </div>
-            <div class="card stat">
-                <dt class="stat__label">Nusselt number</dt>
-                <dd id="nusselt" class="stat__value">0</dd>
+                <dt class="stat__label">Simulated time</dt>
+                <dd id="simTime" class="stat__value">0 ms</dd>
+                <dd class="stat__hint">Since the last reset</dd>
             </div>
         </dl>
     </section>
@@ -81,153 +95,145 @@
         <h2 id="math-title" class="section-title sim-math__title">Mathematical formulation</h2>
 
         <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">1</span> Transient heat conduction equation</h3>
+            <h3 class="equation__title"><span class="equation__index">1</span> Energy equation</h3>
             <div class="math-block">
-                <div class="math-formula">$$\underbrace{\frac{\partial T}{\partial t}}_{\text{Rate of temperature change}} = \underbrace{\alpha}_{\text{Thermal diffusivity}} \left( \underbrace{\frac{\partial^2 T}{\partial x^2}}_{\text{Diffusion in } x} + \underbrace{\frac{\partial^2 T}{\partial y^2}}_{\text{Diffusion in } y} \right) + \underbrace{\dot{Q}}_{\text{Heat source}}$$</div>
+                <div class="math-formula">$$\frac{\partial T}{\partial t} + u \frac{\partial T}{\partial x} + v \frac{\partial T}{\partial y} = \alpha \left( \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} \right)$$</div>
             </div>
             <div class="eq-legend-wrap">
                 <table class="eq-legend">
                     <tbody>
-                        <tr><th scope="row">T</th><td>Temperature field [K]</td></tr>
-                        <tr><th scope="row">t</th><td>Time [s]</td></tr>
-                        <tr><th scope="row">α = k / (ρ · c<sub>p</sub>)</th><td>Thermal diffusivity [m²/s]</td></tr>
-                        <tr><th scope="row">k</th><td>Thermal conductivity [W/(m·K)]</td></tr>
-                        <tr><th scope="row">ρ</th><td>Density [kg/m³]</td></tr>
-                        <tr><th scope="row">c<sub>p</sub></th><td>Specific heat capacity [J/(kg·K)]</td></tr>
-                        <tr><th scope="row">∂T/∂t</th><td>Partial derivative of temperature with respect to time (how fast the temperature changes at a fixed point)</td></tr>
-                        <tr><th scope="row">∂²T/∂x²</th><td>Second partial derivative in x (curvature of the temperature profile in the horizontal direction)</td></tr>
-                        <tr><th scope="row">∂²T/∂y²</th><td>Second partial derivative in y (curvature of the temperature profile in the vertical direction)</td></tr>
-                        <tr><th scope="row">Q̇</th><td>Volumetric heat generation rate [W/m³]</td></tr>
+                        <tr><th scope="row">T</th><td>Temperature [K], solved as θ = (T − T∞) / (T<sub>s</sub> − T∞)</td></tr>
+                        <tr><th scope="row">u, v</th><td>Velocity from the panel method (equation 3) [m/s]</td></tr>
+                        <tr><th scope="row">α</th><td>Effective thermal diffusivity [m²/s] (see “What’s simplified”)</td></tr>
+                        <tr><th scope="row">Boundaries</th><td>θ = 1 inside the airfoil, θ = 0 at the inlet, top, and bottom, ∂θ/∂x = 0 at the outlet</td></tr>
                     </tbody>
                 </table>
             </div>
         </article>
 
         <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">2</span> Forced convection heat transfer (energy equation)</h3>
+            <h3 class="equation__title"><span class="equation__index">2</span> Finite difference discretization (explicit Euler)</h3>
             <div class="math-block">
-                <div class="math-formula">$$\underbrace{\frac{\partial T}{\partial t}}_{\text{Local rate of change}} + \underbrace{u \frac{\partial T}{\partial x}}_{\text{Convection in } x} + \underbrace{v \frac{\partial T}{\partial y}}_{\text{Convection in } y} = \underbrace{\alpha \left( \frac{\partial^2 T}{\partial x^2} + \frac{\partial^2 T}{\partial y^2} \right)}_{\text{Thermal diffusion } (\alpha \nabla^2 T)}$$</div>
+                <div class="math-formula">$$T_{i,j}^{\,n+1} = T_{i,j}^{\,n} + \Delta t \left[ \alpha \, \frac{T_{i+1,j}^n + T_{i-1,j}^n + T_{i,j+1}^n + T_{i,j-1}^n - 4T_{i,j}^n}{h^2} - u \, \frac{\Delta_x T}{h} - v \, \frac{\Delta_y T}{h} \right]$$</div>
+                <div class="math-formula">$$\Delta t = 0.9 \left( \frac{4\alpha}{h^2} + \frac{\max|u| + \max|v|}{h} \right)^{-1}$$</div>
             </div>
             <div class="eq-legend-wrap">
                 <table class="eq-legend">
                     <tbody>
-                        <tr><th scope="row">u</th><td>Velocity component in the x-direction (horizontal) [m/s]</td></tr>
-                        <tr><th scope="row">v</th><td>Velocity component in the y-direction (vertical) [m/s]</td></tr>
-                        <tr><th scope="row">u · ∂T/∂x</th><td>Convective heat transport in x (rate at which the flow carries heat horizontally)</td></tr>
-                        <tr><th scope="row">v · ∂T/∂y</th><td>Convective heat transport in y (rate at which the flow carries heat vertically)</td></tr>
-                        <tr><th scope="row">α · ∇²T</th><td>Thermal diffusion (Laplacian), the spread of heat from hot to cold regions through molecular conduction</td></tr>
+                        <tr><th scope="row">i, j</th><td>Grid indices in x and y, on a 560 × 240 grid</td></tr>
+                        <tr><th scope="row">h</th><td>Grid spacing, c / 336 ≈ 2.98 mm (336 cells along the chord)</td></tr>
+                        <tr><th scope="row">Δ<sub>x</sub>T, Δ<sub>y</sub>T</th><td>First-order upwind differences, taken on the side the flow comes from</td></tr>
+                        <tr><th scope="row">Δt</th><td>Recomputed whenever α or airspeed changes so the explicit scheme stays stable (a few microseconds)</td></tr>
                     </tbody>
                 </table>
             </div>
         </article>
 
         <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">3</span> Finite difference discretization (explicit Euler)</h3>
+            <h3 class="equation__title"><span class="equation__index">3</span> Potential flow: Hess–Smith panel method</h3>
             <div class="math-block">
-                <div class="math-formula">$$\underbrace{T_{i,j}^{\,n+1}}_{\text{New temperature}} = \underbrace{T_{i,j}^{\,n}}_{\text{Current temperature}} + \Delta t \left\{ \underbrace{\alpha \left[ \frac{T_{i+1,j}^n - 2T_{i,j}^n + T_{i-1,j}^n}{\Delta x^2} \right]}_{\text{Diffusion in } x \text{ (central difference)}} + \underbrace{\alpha \left[ \frac{T_{i,j+1}^n - 2T_{i,j}^n + T_{i,j-1}^n}{\Delta y^2} \right]}_{\text{Diffusion in } y \text{ (central difference)}} - \underbrace{u \frac{\Delta_x T}{\Delta x}}_{\text{Upwind convection } x} - \underbrace{v \frac{\Delta_y T}{\Delta y}}_{\text{Upwind convection } y} \right\}$$</div>
+                <div class="math-formula">$$\mathbf{V}(\mathbf{x}) = \mathbf{U}_\infty + \sum_{j=1}^{N} \sigma_j \, \mathbf{v}^{\sigma}_j(\mathbf{x}) + \gamma \sum_{j=1}^{N} \mathbf{v}^{\gamma}_j(\mathbf{x})$$</div>
+                <div class="math-formula">$$\mathbf{V} \cdot \hat{\mathbf{n}}_i = 0 \;\; (i = 1 \dots N), \qquad \mathbf{V} \cdot \hat{\mathbf{t}}_1 + \mathbf{V} \cdot \hat{\mathbf{t}}_N = 0, \qquad C_l = \frac{2\Gamma}{U_\infty c}$$</div>
             </div>
             <div class="eq-legend-wrap">
                 <table class="eq-legend">
                     <tbody>
-                        <tr><th scope="row">T<sup>n+1</sup><sub>i,j</sub></th><td>Temperature at grid point (i, j) at the next time step</td></tr>
-                        <tr><th scope="row">T<sup>n</sup><sub>i,j</sub></th><td>Temperature at grid point (i, j) at the current time step</td></tr>
-                        <tr><th scope="row">Δt</th><td>Time step size [s]</td></tr>
-                        <tr><th scope="row">Δx, Δy</th><td>Grid spacing in the x and y directions [m]</td></tr>
-                        <tr><th scope="row">T<sub>i+1,j</sub>, T<sub>i−1,j</sub></th><td>Temperatures at neighboring grid points in x (right, left)</td></tr>
-                        <tr><th scope="row">T<sub>i,j+1</sub>, T<sub>i,j−1</sub></th><td>Temperatures at neighboring grid points in y (above, below)</td></tr>
-                        <tr><th scope="row">Central difference</th><td>Second-order approximation of ∂²T/∂x² using three grid points</td></tr>
-                        <tr><th scope="row">Upwind scheme</th><td>First-order approximation of ∂T/∂x that uses the upstream direction based on flow velocity sign</td></tr>
+                        <tr><th scope="row">N</th><td>120 straight panels, cosine-spaced so they cluster at the leading and trailing edges</td></tr>
+                        <tr><th scope="row">σ<sub>j</sub></th><td>Constant source strength on panel j</td></tr>
+                        <tr><th scope="row">γ</th><td>One vortex strength shared by every panel; its total Γ = γ × perimeter produces the lift</td></tr>
+                        <tr><th scope="row">V · n̂ = 0</th><td>No flow through the surface, enforced at each panel midpoint</td></tr>
+                        <tr><th scope="row">Kutta condition</th><td>Equal tangential speed on the two trailing-edge panels, so the flow leaves the trailing edge smoothly</td></tr>
                     </tbody>
                 </table>
             </div>
         </article>
 
         <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">4</span> Key dimensionless numbers</h3>
+            <h3 class="equation__title"><span class="equation__index">4</span> Dimensionless numbers</h3>
             <div class="math-block">
-                <div class="math-formula">$$\underbrace{Re = \frac{\rho \, U_\infty \, L}{\mu}}_{\text{Reynolds number}} \qquad \underbrace{Pr = \frac{\mu \, c_p}{k}}_{\text{Prandtl number}} \qquad \underbrace{Nu = \frac{h \, L}{k}}_{\text{Nusselt number}}$$</div>
+                <div class="math-formula">$$Pe = \frac{U_\infty \, c}{\alpha} \qquad Nu = \frac{\bar{h} \, c}{k} = \frac{c}{S} \oint \frac{\partial \theta}{\partial n} \, ds \qquad Re = \frac{\rho \, U_\infty \, c}{\mu}$$</div>
             </div>
             <div class="eq-legend-wrap">
                 <table class="eq-legend">
                     <tbody>
-                        <tr><th scope="row">Re</th><td>Reynolds number (ratio of inertial forces to viscous forces), which indicates laminar or turbulent flow</td></tr>
-                        <tr><th scope="row">U<sub>∞</sub></th><td>Freestream airspeed [m/s]</td></tr>
-                        <tr><th scope="row">L</th><td>Characteristic length (chord length) [m]</td></tr>
-                        <tr><th scope="row">μ</th><td>Dynamic viscosity of air [Pa·s]</td></tr>
-                        <tr><th scope="row">Pr</th><td>Prandtl number (ratio of momentum diffusivity to thermal diffusivity)</td></tr>
-                        <tr><th scope="row">Nu</th><td>Nusselt number (ratio of convective to conductive heat transfer at the surface)</td></tr>
-                        <tr><th scope="row">h</th><td>Convective heat transfer coefficient [W/(m²·K)]</td></tr>
+                        <tr><th scope="row">Pe</th><td>Péclet number, the ratio of convection to diffusion. With the geometry fixed, it is the only parameter the temperature field depends on.</td></tr>
+                        <tr><th scope="row">Nu</th><td>Surface-averaged Nusselt number, summed from the temperature difference across every air–solid cell face</td></tr>
+                        <tr><th scope="row">S</th><td>Airfoil perimeter, 2.04 c</td></tr>
+                        <tr><th scope="row">Re</th><td>Reynolds number of real air at this speed and chord. The flow model is inviscid, so Re doesn’t enter the solution.</td></tr>
                     </tbody>
                 </table>
             </div>
         </article>
 
         <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">5</span> Nusselt number correlations</h3>
+            <h3 class="equation__title"><span class="equation__index">5</span> NACA 0012 airfoil geometry</h3>
             <div class="math-block">
-                @* Typeset by siteInterop.renderMath (the cases environment is built in JS). *@
-                <div class="math-formula" id="nusseltFormula"></div>
+                <div class="math-formula">$$y_t = 5t \left( 0.2969\sqrt{x} - 0.1260\,x - 0.3516\,x^2 + 0.2843\,x^3 - 0.1015\,x^4 \right)$$</div>
             </div>
             <div class="eq-legend-wrap">
                 <table class="eq-legend">
                     <tbody>
-                        <tr><th scope="row">Re &lt; 5×10⁵</th><td>Laminar flow regime (smooth, ordered flow)</td></tr>
-                        <tr><th scope="row">Re ≥ 5×10⁵</th><td>Turbulent flow regime (chaotic flow with more mixing)</td></tr>
-                        <tr><th scope="row">Re<sup>1/2</sup></th><td>Square-root dependence on Reynolds number (laminar boundary layer scaling)</td></tr>
-                        <tr><th scope="row">Re<sup>4/5</sup></th><td>Near-linear dependence on Reynolds number (turbulent boundary layer scaling)</td></tr>
-                        <tr><th scope="row">Pr<sup>1/3</sup></th><td>Cube-root dependence on Prandtl number (thermal boundary layer ratio)</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </article>
-
-        <article class="equation">
-            <h3 class="equation__title"><span class="equation__index">6</span> NACA 0012 airfoil geometry</h3>
-            <div class="math-block">
-                <div class="math-formula">$$\underbrace{y_t}_{\text{Half-thickness}} = \underbrace{5t}_{\text{Scaling factor}} \left[ \underbrace{0.2969\sqrt{x}}_{\text{Leading edge}} - \underbrace{0.1260\,x}_{\text{Linear term}} - \underbrace{0.3516\,x^2}_{\text{Quadratic}} + \underbrace{0.2843\,x^3}_{\text{Cubic}} - \underbrace{0.1015\,x^4}_{\text{Trailing edge}} \right]$$</div>
-            </div>
-            <div class="eq-legend-wrap">
-                <table class="eq-legend">
-                    <tbody>
-                        <tr><th scope="row">y<sub>t</sub></th><td>Half-thickness of the airfoil at chordwise position x [m]</td></tr>
-                        <tr><th scope="row">t</th><td>Maximum thickness ratio = 0.12 (12% of chord for NACA 0012)</td></tr>
-                        <tr><th scope="row">x</th><td>Normalized chordwise coordinate (0 = leading edge, 1 = trailing edge)</td></tr>
-                        <tr><th scope="row">0.2969√x</th><td>Dominant term at the leading edge, which gives the airfoil its rounded nose</td></tr>
-                        <tr><th scope="row">−0.1015x⁴</th><td>Dominant term at the trailing edge, which tapers the profile to a point</td></tr>
+                        <tr><th scope="row">y<sub>t</sub></th><td>Half-thickness at chordwise position x, in chord units</td></tr>
+                        <tr><th scope="row">t</th><td>Maximum thickness ratio, 0.12 for NACA 0012</td></tr>
+                        <tr><th scope="row">Angle of attack</th><td>The airfoil pitches about its quarter chord; the freestream stays horizontal</td></tr>
                     </tbody>
                 </table>
             </div>
         </article>
     </section>
+
+    <section class="card sim-math" aria-labelledby="validation-title">
+        <h2 id="validation-title" class="section-title sim-math__title">How close is it?</h2>
+        <div class="prose">
+            <p>
+                I checked the solver against two known results. For lift, inviscid theory gives about 0.60 for a NACA 0012 at 5°,
+                which is thin-airfoil theory’s 2πα with a thickness correction.
+                For heat transfer, the reference is slip flow over a flat plate, where Nu = 1.128 Pe<sup>1/2</sup>.
+                That fits here because potential flow also slips along the wall.
+            </p>
+        </div>
+        <div class="eq-legend-wrap">
+            <table class="eq-legend">
+                <tbody>
+                    <tr><th scope="row">C<sub>l</sub> at 5°</th><td>0.618 against about 0.60 (3% high)</td></tr>
+                    <tr><th scope="row">Nu at Pe = 100</th><td>11.2 against 11.3 (0.5% low)</td></tr>
+                    <tr><th scope="row">Nu at Pe = 200</th><td>15.4 against 16.0 (3% low)</td></tr>
+                    <tr><th scope="row">Nu at Pe = 400</th><td>20.8 against 22.6 (8% low)</td></tr>
+                    <tr><th scope="row">Nu at Pe = 1000</th><td>29.3 against 35.7 (18% low): the thermal boundary layer is only about 10 cells thick here, which is why the sliders stop at Pe = 1000</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card sim-math" aria-labelledby="limits-title">
+        <h2 id="limits-title" class="section-title sim-math__title">What’s simplified</h2>
+        <ul class="sim-limits">
+            <li>
+                <strong>The flow is inviscid.</strong> Potential flow has no boundary layer, no separation, and no stall,
+                so 15° looks just as smooth as 2°, and the air slips along the wall instead of sticking to it.
+            </li>
+            <li>
+                <strong>α is an effective diffusivity, not air’s.</strong> Air’s molecular diffusivity is about 2×10⁻⁵ m²/s.
+                At that value the thermal boundary layer would be thinner than a grid cell, so the slider covers 0.1–1 m²/s.
+                That is closer to an eddy diffusivity standing in for turbulent mixing. Heat flux uses the matching
+                k = ρ c<sub>p</sub> α, which is why it reads in kW/m².
+            </li>
+            <li>
+                <strong>Temperature doesn’t affect the flow.</strong> Properties are constant and there is no buoyancy, so θ is a
+                passive scalar. The surface-temperature slider rescales the colours and the heat flux, but the solution itself doesn’t change.
+            </li>
+            <li>
+                <strong>The wall is a staircase.</strong> The heat solver treats every grid cell inside the airfoil as the wall. The flow
+                solver uses the smooth panel geometry, which is the white outline.
+            </li>
+            <li>
+                <strong>It runs in slow motion.</strong> Each explicit step covers a few microseconds, so the field takes
+                tens of milliseconds of simulated time (several seconds on screen) to settle. The tracer dots follow the steady streamlines at a speed scaled for visibility.
+            </li>
+            <li>
+                <strong>Up to Mach 0.3 only.</strong> The airspeed stops at 100 m/s because beyond that the
+                incompressible assumption no longer holds.
+            </li>
+        </ul>
+    </section>
 </div>
-
-@code {
-    private bool _simulationStarted;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender)
-        {
-            return;
-        }
-
-        await JS.InvokeVoidAsync("HeatSimulation.init");
-        _simulationStarted = true;
-        await JS.InvokeVoidAsync("siteInterop.renderMath");
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        // Prerendering disposes an instance that never ran JS; only clean up a simulation that started.
-        if (!_simulationStarted)
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("HeatSimulation.dispose");
-        }
-        catch (JSDisconnectedException) { }
-    }
-}

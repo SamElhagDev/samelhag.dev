@@ -140,3 +140,21 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
 }
+
+.control__hint {
+    color: var(--bc-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+}
+
+.sim-limits {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 75ch;
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.sim-limits strong {
+    color: var(--bc-text-primary);
+}
