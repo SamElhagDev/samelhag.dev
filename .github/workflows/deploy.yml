@@ -3,12 +3,12 @@
 # Only two things start it: publishing a GitHub Release, or someone with write access running it by
 # hand for an existing tag (to redeploy or roll back). Pull requests never run here.
 #
-#   package  GitHub-hosted. Builds and tests the tag, and attaches samelhag.dev-X.Y.Z.zip (plus a .sha256)
-#            to the release. If the release already has the zip (a redeploy), it reuses it, so the file
-#            on the release page is always the one that was deployed.
-#   deploy   Self-hosted, `production` environment. Downloads that zip, checks it against the hash the
-#            package job computed, and copies it into IIS. It checks out no code, builds nothing, and
-#            gets no repository token.
+#   package  GitHub-hosted, read-only. Builds and tests the tag and keeps the published site as a
+#            workflow artifact of this run (nothing is attached to the release; it keeps only GitHub's
+#            source archives). A redeploy rebuilds the tag the same way.
+#   deploy   Self-hosted, `production` environment. Downloads that artifact, checks it against the hash
+#            the package job computed, and copies it into IIS. It checks out no code, builds nothing,
+#            and gets no repository token.
 name: Deploy
 
 on:
@@ -33,15 +33,9 @@ jobs:
     name: Package release
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write   # attach the build to the release
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
       zip: ${{ steps.release.outputs.zip }}
-      sha256: ${{ steps.hash.outputs.sha256 }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      sha256: ${{ steps.package.outputs.sha256 }}
     steps:
     - name: Resolve release tag
       id: release
@@ -49,43 +43,25 @@ jobs:
         TAG: ${{ github.event.release.tag_name || inputs.tag }}
       run: |
         if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Not a release tag: '$TAG'" >&2; exit 1; fi
-        version="${TAG#v}"
-        zip="samelhag.dev-$version.zip"
         echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-        echo "version=$version" >> "$GITHUB_OUTPUT"
-        echo "zip=$zip" >> "$GITHUB_OUTPUT"
-        if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxF "$zip"; then
-          echo "exists=true" >> "$GITHUB_OUTPUT"
-        else
-          echo "exists=false" >> "$GITHUB_OUTPUT"
-        fi
-
-    - name: Download the existing release build
-      if: steps.release.outputs.exists == 'true'
-      env:
-        TAG: ${{ steps.release.outputs.tag }}
-        ASSET: ${{ steps.release.outputs.zip }}
-      run: gh release download "$TAG" --pattern "$ASSET" --dir dist
+        echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+        echo "zip=samelhag.dev-${TAG#v}.zip" >> "$GITHUB_OUTPUT"
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      if: steps.release.outputs.exists == 'false'
       with:
         ref: refs/tags/${{ steps.release.outputs.tag }}
         persist-credentials: false
 
     - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-      if: steps.release.outputs.exists == 'false'
       with:
         dotnet-version: '10.x'
 
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-      if: steps.release.outputs.exists == 'false'
       with:
         node-version: '22'
 
     # The tagged commit already passed CI on main; this checks the exact tree being packaged.
     - name: Build, test, and publish
-      if: steps.release.outputs.exists == 'false'
       env:
         VERSION: ${{ steps.release.outputs.version }}
       run: |
@@ -96,29 +72,28 @@ jobs:
         dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version="$VERSION"
 
     # The file name is in ASSET, not ZIP: Info-ZIP reads a ZIP environment variable as extra options.
-    - name: Attach the build to the release
-      if: steps.release.outputs.exists == 'false'
+    - name: Zip and hash the build
+      id: package
       env:
-        TAG: ${{ steps.release.outputs.tag }}
         ASSET: ${{ steps.release.outputs.zip }}
       run: |
         mkdir dist
         (cd publish && zip -qr "../dist/$ASSET" .)
-        (cd dist && sha256sum "$ASSET" > "$ASSET.sha256")
-        gh release upload "$TAG" "dist/$ASSET" "dist/$ASSET.sha256"
+        echo "sha256=$(sha256sum "dist/$ASSET" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
-    - name: Hash the build
-      id: hash
-      env:
-        ASSET: ${{ steps.release.outputs.zip }}
-      run: echo "sha256=$(sha256sum "dist/$ASSET" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: site
+        path: dist/${{ steps.release.outputs.zip }}
+        retention-days: 7
+        if-no-files-found: error
 
   deploy:
     name: Deploy to IIS
     needs: package
     runs-on: [ self-hosted, iis-deploy ]
     timeout-minutes: 20
-    permissions: {}   # downloads a public release file; needs no repository access
+    permissions: {}   # the artifact comes from this run; no repository access needed
     environment:
       name: production
       url: https://samelhag.dev
@@ -129,22 +104,25 @@ jobs:
       BACKUP_PATH: C:\inetpub\sites\SamElhagDev.previous
       SITE_URL: https://samelhag.dev
     steps:
-    # The hash comes from the package job, not from the release, so a file swapped on the release
-    # page after packaging fails this check.
-    - name: Download and verify the release build
-      env:
-        TAG: ${{ needs.package.outputs.tag }}
-        ASSET: ${{ needs.package.outputs.zip }}
-        SHA256: ${{ needs.package.outputs.sha256 }}
-        REPO: ${{ github.repository }}
+    - name: Clear the download folder
       run: |
-        $ProgressPreference = 'SilentlyContinue'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $dir = Join-Path $env:RUNNER_TEMP 'release'
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
-        New-Item -ItemType Directory $dir | Out-Null
+      shell: powershell
+
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: site
+        path: ${{ runner.temp }}/release
+
+    # The hash comes from the package job's outputs, so a build changed between the jobs fails here.
+    - name: Verify and unpack the build
+      env:
+        ASSET: ${{ needs.package.outputs.zip }}
+        SHA256: ${{ needs.package.outputs.sha256 }}
+      run: |
+        $dir = Join-Path $env:RUNNER_TEMP 'release'
         $zip = Join-Path $dir $env:ASSET
-        Invoke-WebRequest -Uri "https://github.com/$env:REPO/releases/download/$env:TAG/$env:ASSET" -OutFile $zip -UseBasicParsing
         $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actual -ne $env:SHA256) { throw "Checksum mismatch for $($env:ASSET): expected $env:SHA256, got $actual" }
         Expand-Archive $zip -DestinationPath (Join-Path $dir 'publish')

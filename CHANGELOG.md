@@ -53,9 +53,9 @@ and a code-quality pass, and it starts versioned releases with notes for every d
   on GitHub-hosted runners, so code from a pull request never runs on the production server; workflow runs for
   outside contributors need approval.
 - **Coverage:** tests report line and branch coverage, posted as a comment on each pull request.
-- **Releases deploy:** publishing a GitHub Release (`vX.Y.Z`) builds and tests the tag on a GitHub-hosted runner,
-  attaches the build to the release as `samelhag.dev-X.Y.Z.zip` (with a SHA-256), and deploys that exact file.
-  Any earlier release can be redeployed by hand. The production server only downloads and verifies the zip;
+- **Releases deploy:** publishing a GitHub Release (`vX.Y.Z`) builds and tests the tag on a GitHub-hosted runner
+  and deploys that build, checked against its SHA-256. Any earlier release can be redeployed by hand. The
+  production server only downloads and verifies the build;
   the backup, smoke test (now including `/sitemap.xml`), and automatic rollback are unchanged.
 - **Workflow hardening:** every action pinned to a commit SHA, read-only tokens, and a `production`
   environment that only accepts `main` and release tags.
