@@ -12,7 +12,7 @@ It's a .NET 10 Blazor app. The main piece is a heat transfer simulation around a
 - **Heat:** the energy equation on a 560 × 240 grid (134,400 nodes, h = c/336) in SI units. Explicit Euler at the largest stable time step, central-difference diffusion, first-order upwind convection, and the airfoil held at the wall temperature.
 - **Controls:** effective diffusivity (0.1–1.0 m²/s), airspeed (20–100 m/s, up to Mach 0.3), wall temperature (300–800 K), and angle of attack (−10° to 15°).
 - **Measured from the solution:** surface-averaged Nusselt number and wall heat flux from the wall temperature gradient, lift coefficient from the panel solution, plus Péclet and Reynolds numbers.
-- **Validation** (`tests/simulation/validate.cjs`, run in CI): Cl = 0.618 at 5° against about 0.60 for inviscid flow, and Nu within 0.5% of slip-flow flat-plate theory (1.128 Pe^½) at Pe = 100. Accuracy falls to 18% low by Pe = 1000, which is where the sliders stop.
+- **Validation** (`samelhag.dev.Tests/Simulation/validate.cjs`, run in CI): Cl = 0.618 at 5° against about 0.60 for inviscid flow, and Nu within 0.5% of slip-flow flat-plate theory (1.128 Pe^½) at Pe = 100. Accuracy falls to 18% low by Pe = 1000, which is where the sliders stop.
 - **Rendering:** one `Uint32Array` fill of a reused `ImageData` and a single `putImageData` per frame. The solver gets about 9 ms of each frame.
 
 The simulation page also lists what the model simplifies: inviscid flow, an effective rather than molecular diffusivity, temperature as a passive scalar, and a staircase wall.
@@ -52,8 +52,8 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 | Math | KaTeX 0.16.9, loaded only on the two pages that need it |
 | Email | MailKit 4.17 |
 | Local orchestration | Aspire 13.6 AppHost with OpenTelemetry, health checks, and service discovery |
-| Tests | xUnit, with the whole site run in memory (WebApplicationFactory); Node for the solver validation; TypeScript to type-check the JavaScript |
-| Hosting | IIS on a self-hosted Windows runner, behind nginx |
+| Tests | xUnit, with the whole site run in memory (WebApplicationFactory) and coverage (coverlet, ReportGenerator); Node for the solver validation; TypeScript to type-check the JavaScript |
+| CI and hosting | GitHub Actions: checks on GitHub-hosted runners, deploys to IIS on a self-hosted Windows runner, behind nginx |
 
 ## Project structure
 
@@ -73,18 +73,20 @@ samelhag.dev/
 │   └── web.config                 IIS settings (removes X-Powered-By)
 ├── samelhag.dev.AppHost/          Aspire host for local development
 ├── samelhag.dev.ServiceDefaults/  OpenTelemetry, health checks, resilience
-├── tests/
-│   ├── samelhag.dev.Tests/        xUnit tests, including the whole site run in memory
-│   └── simulation/validate.cjs    Solver validation
+├── samelhag.dev.Tests/            xUnit tests, including the whole site run in memory
+│   └── Simulation/validate.cjs    Solver validation (Node)
 ├── types/site-globals.d.ts        Types for the JavaScript type check
 ├── specs/, .specify/              Spec Kit specs, templates, and the project constitution
 ├── .github/
-│   ├── workflows/dotnet.yml       Build, check, test, deploy, smoke test, rollback
+│   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
+│   ├── workflows/coverage-comment.yml  Posts the coverage comment on PRs
+│   ├── workflows/deploy.yml       Deploy a release to IIS, smoke test, rollback (self-hosted)
 │   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
 ├── CHANGELOG.md                   Release notes for each version
 ├── Directory.Build.props          Version and shared build settings (analyzers, warnings as errors)
 ├── Directory.Packages.props       Every NuGet package version
 ├── package.json, tsconfig.json    JavaScript type check (TypeScript, dev only)
+├── .config/dotnet-tools.json      Pinned .NET tools (ReportGenerator, for coverage)
 └── .editorconfig                  Formatting rules, checked in CI
 ```
 
@@ -98,7 +100,7 @@ cd samelhag.dev
 dotnet run --project samelhag.dev            # http://localhost:5264
 dotnet run --project samelhag.dev.AppHost    # with the Aspire dashboard
 dotnet test samelhag.dev.slnx
-node tests/simulation/validate.cjs
+node samelhag.dev.Tests/Simulation/validate.cjs
 npm ci && npm run typecheck                  # JavaScript type check
 dotnet format --verify-no-changes            # formatting, as CI checks it
 ```
@@ -126,18 +128,35 @@ With Gmail, use an [App Password](https://myaccount.google.com/apppasswords). In
 
 To add a page, create a component with an `@page` route, a `<Seo>` block, and a `<PageHeader>`, then add one line to `SitePages.All` (set `InNavigation` if it belongs in the menu). The palette and sitemap pick it up, and the tests fail if you forget.
 
-## Deployment
+## Pull requests, releases, and deployment
 
-Every push to `main` runs `.github/workflows/dotnet.yml` on a self-hosted Windows runner that also hosts IIS:
+Changes reach `main` only through pull requests (squash merge), and `main` requires the **Build and test** check to pass.
 
-1. Build in Release (analyzer warnings fail it), check formatting, type-check the JavaScript, run the xUnit tests, and run the solver validation
-2. Publish the web project
-3. Back up the current deployment, stop the site and app pool, copy the new build, and start them again
-4. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, and `/sitemap.xml`; if any fails, restore the backup
+**CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub-hosted runners:
 
-Dependabot opens weekly pull requests for NuGet, npm, and GitHub Actions updates. High and critical NuGet security advisories fail the build; low and moderate ones are warnings.
+1. Build in Release (analyzer warnings fail it), check formatting, and type-check the JavaScript
+2. Run the xUnit tests with coverage, and the solver validation
+3. Write the coverage summary to the run; on a pull request, `coverage-comment.yml` posts it as a comment
 
-The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflow runs with read-only repository permissions and doesn't persist the checkout token on the runner.
+**Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). Publishing a GitHub Release (tag `vX.Y.Z`) deploys it.
+
+**Deploy** (`.github/workflows/deploy.yml`) runs on the self-hosted Windows runner that hosts IIS, for a published release or when run by hand with an existing tag (to redeploy or roll back):
+
+1. Check out the tag, build, and run the tests and solver validation again
+2. Publish with the release version, back up the current deployment, stop the site, copy the new build, and start it
+3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, and `/sitemap.xml`; if any fails, restore the backup
+
+**Keeping pull request code off the server.** The repository is public, so anyone can open a pull request:
+
+- CI uses the `pull_request` trigger on GitHub-hosted runners: pull request code runs on a VM that is thrown away, with a read-only token and no secrets. `pull_request_target` is never used.
+- Workflow runs for pull requests from outside collaborators need approval. Check what a pull request changes under `.github/` before approving it.
+- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it, and it builds from the tag rather than reusing anything a pull request produced.
+- The coverage comment is posted by a separate `workflow_run` workflow that treats the CI artifact as data and never runs pull request code.
+- Every action is pinned to a commit SHA; Dependabot keeps the pins current.
+
+Dependabot opens weekly pull requests for NuGet (including the `reportgenerator` tool), npm, and GitHub Actions updates. High and critical NuGet security advisories fail the build; low and moderate ones are warnings.
+
+The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflows run with read-only repository permissions (the coverage comment adds permission to comment) and don't persist the checkout token on the runner.
 
 ## Spec-driven development
 

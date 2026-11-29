@@ -1,12 +1,26 @@
-name: .NET
+# Deploys a release to IIS on the self-hosted runner.
+#
+# Only two things start it: publishing a GitHub Release, or someone with write access running it by
+# hand for an existing tag (to redeploy or roll back). Pull requests never run here, and the
+# `production` environment only accepts runs for main or v* tags.
+name: Deploy
 
 on:
-  push:
-    branches: [ "main" ]
+  release:
+    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy, e.g. v1.0.0
+        required: true
 
-# Least privilege: this workflow only reads the repo. It deploys over the filesystem, not the API.
 permissions:
   contents: read
+
+# One deploy at a time; a second waits rather than interrupting the first.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 env:
   SITE_NAME: SamElhagDev
@@ -16,49 +30,50 @@ env:
   SITE_URL: https://samelhag.dev
 
 jobs:
-  build:
-    runs-on: self-hosted
+  deploy:
+    name: Deploy to IIS
+    runs-on: [ self-hosted, iis-deploy ]
+    environment:
+      name: production
+      url: https://samelhag.dev
     steps:
-    - uses: actions/checkout@v7
+    - name: Resolve release tag
+      id: release
+      env:
+        TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      run: |
+        if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { throw "Not a release tag: '$env:TAG'" }
+        "tag=$env:TAG" >> $env:GITHUB_OUTPUT
+        "version=$($env:TAG.Substring(1))" >> $env:GITHUB_OUTPUT
+      shell: powershell
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # The runner is self-hosted and not ephemeral, so don't leave a token behind in
-        # .git/config once the job finishes.
+        ref: refs/tags/${{ steps.release.outputs.tag }}
+        # The runner is not ephemeral, so don't leave a token behind in .git/config.
         persist-credentials: false
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v6
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: '10.x'
 
-    - name: Setup Node
-      uses: actions/setup-node@v7
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: '22'
 
-    - name: Restore dependencies
+    # The tagged commit already passed CI on main; this is a last check on the machine that serves it.
+    - name: Build and test
       run: |
         dotnet restore
-        npm ci --no-audit --no-fund
-
-    # Analyzer warnings fail the build (Directory.Build.props).
-    - name: Build
-      run: dotnet build --no-restore --configuration Release
-
-    - name: Check formatting
-      run: dotnet format --no-restore --verify-no-changes
-
-    - name: Type-check JavaScript
-      run: npm run typecheck
-
-    - name: Test
-      run: dotnet test --no-build --verbosity normal --configuration Release
-
-    # The simulation pages quote these numbers; this keeps them true.
-    - name: Validate simulation
-      run: node tests/simulation/validate.cjs
+        dotnet build --no-restore --configuration Release
+        dotnet test --no-build --configuration Release
+        node samelhag.dev.Tests/Simulation/validate.cjs
 
     - name: Publish
-      run: dotnet publish ./samelhag.dev/samelhag.dev.csproj --configuration Release --output ./publish
+      env:
+        VERSION: ${{ steps.release.outputs.version }}
+      run: dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version=$env:VERSION
+      shell: powershell
 
     - name: Back up current deployment
       id: backup

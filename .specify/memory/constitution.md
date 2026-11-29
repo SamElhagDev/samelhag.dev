@@ -12,13 +12,14 @@ Modified principles:
     precompressed assets; removed the reference to PERFORMANCE.md (deleted).
   - Principle 3 (Single Stellar Showcase): Routes corrected to /projects/heat-transfer and
     /heatsimulation; live statistics described as derived from the solution; numbers on these
-    pages must come from the solver and be checked by tests/simulation/validate.cjs.
+    pages must come from the solver and be checked by samelhag.dev.Tests/Simulation/validate.cjs.
   - Principle 4 (Personal Authenticity): Page requirements match the site: About covers work,
     engineering, and outside interests; Contact has the form, email, and social links (no phone
     number or FAQ).
   - Principle 5 (Maintainability and Simplicity): Added the automated quality gates (analyzers
-    as errors, formatting, tests, solver validation, JavaScript type check) and the single page
-    list in Data/SitePages.cs.
+    as errors, formatting, tests, solver validation, JavaScript type check), the single page
+    list in Data/SitePages.cs, pull requests into main, deploy-by-release, and the rule that
+    pull request code never runs on the self-hosted runner.
 
 Identity and stack: MudBlazor 9.x, no Bootstrap, IIS deployment by GitHub Actions instead of
   Azure, Aspire for local development only; mechanical and software engineer.
@@ -62,7 +63,8 @@ visitors to learn about and contact him.
 | Styling | Custom CSS | Design tokens in `wwwroot/app.css`, mirrored in `Components/Layout/SiteTheme.cs` |
 | Math Rendering | KaTeX | From jsDelivr with SRI hashes, loaded only on pages with formulas |
 | Local Orchestration | .NET Aspire | 13.x AppHost and service defaults (OpenTelemetry, health checks) |
-| Deployment Target | IIS | Self-hosted Windows runner, deployed by `.github/workflows/dotnet.yml`, behind nginx |
+| CI | GitHub Actions | `ci.yml` on GitHub-hosted runners for every pull request and push to `main` |
+| Deployment Target | IIS | Published releases deployed by `deploy.yml` on a self-hosted Windows runner, behind nginx |
 
 **Approved JavaScript Files (exhaustive list; others require an amendment):**
 
@@ -139,7 +141,7 @@ Transfer Simulation**, presented across two pages:
    - The governing equations, rendered with KaTeX, and what the model simplifies
 
 Every number these pages quote about the solver MUST come from the solver and MUST be checked
-by `tests/simulation/validate.cjs`, which runs in CI.
+by `samelhag.dev.Tests/Simulation/validate.cjs`, which runs in CI.
 
 Additional projects MAY appear as secondary cards on `/projects` but MUST NOT be given their own
 dedicated showcase pages without a constitution amendment.
@@ -171,9 +173,13 @@ description, and its version belongs in `Directory.Packages.props`. Each fact ab
 (a page, a link, a colour, a package version) SHOULD be defined in one place and derived
 everywhere else.
 
-Every change to `main` MUST pass the CI quality gates before it deploys: a Release build with
-analyzer warnings treated as errors, `dotnet format --verify-no-changes`, the JavaScript type
-check (`npm run typecheck`), the xUnit tests, and the solver validation. The codebase MUST remain
+Every change MUST reach `main` through a pull request that passes the CI quality gates: a Release
+build with analyzer warnings treated as errors, `dotnet format --verify-no-changes`, the JavaScript
+type check (`npm run typecheck`), the xUnit tests (with coverage reported on the pull request), and
+the solver validation. Deploys happen only by publishing a versioned GitHub Release (SemVer, with
+its notes in `CHANGELOG.md`). Pull request code MUST NOT run on the self-hosted deploy runner:
+pull request workflows run on GitHub-hosted runners with the `pull_request` trigger, and
+`pull_request_target` MUST NOT be used. The codebase MUST remain
 buildable and runnable from a clean clone with a single command:
 
 ```
@@ -251,4 +257,4 @@ amendment:
 |---|---|---|---|
 | 1.0.0 | 2026-02-19 | Sam Elhag | Initial ratification |
 | 1.1.0 | 2026-02-20 | Sam Elhag | Named NACA 0012 showcase; listed approved JS modules; clarified Blazor render mode and build command; added Bootstrap and KaTeX to stack; relaxed line-limit for simulation pages |
-| 2.0.0 | 2026-11-29 | Sam Elhag | Static rendering by default; approved scripts, routes, stack, and deployment brought in line with the site; About and Contact requirements match the current pages; solver numbers must be validated; CI quality gates added |
+| 2.0.0 | 2026-11-29 | Sam Elhag | Static rendering by default; approved scripts, routes, stack, and deployment brought in line with the site; About and Contact requirements match the current pages; solver numbers must be validated; CI quality gates, pull requests, and deploy-by-release added |

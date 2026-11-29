@@ -365,3 +365,8 @@ FodyWeavers.xsd
 
 # Machine-local command allowlist and paths, not shared project config.
 .claude/settings.local.json
+
+# Coverage output (CI and local)
+coverage/
+coverage-report/
+pr-coverage/

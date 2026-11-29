@@ -1,15 +1,17 @@
 ﻿# samelhag.dev
 
-Personal site of Sam Elhag. .NET 10 Blazor Web App, deployed to IIS by `.github/workflows/dotnet.yml`.
+Personal site of Sam Elhag. .NET 10 Blazor Web App. Checked by `.github/workflows/ci.yml` on every pull request; a
+published GitHub Release is deployed to IIS by `.github/workflows/deploy.yml`.
 
 ## Commands
 
 ```bash
 dotnet build samelhag.dev.slnx
 dotnet test samelhag.dev.slnx              # xUnit: every page in memory (status, headers, nonce, HEAD), email rules, page list
-node tests/simulation/validate.cjs         # solver vs. the reference numbers quoted on the site (~15 s)
+node samelhag.dev.Tests/Simulation/validate.cjs         # solver vs. the reference numbers quoted on the site (~15 s)
 npm ci && npm run typecheck                # type-checks wwwroot/js (no build step; files are served as written)
 dotnet format --verify-no-changes          # formatting, as CI checks it
+dotnet test --collect:"XPlat Code Coverage" && dotnet tool restore && dotnet reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:coverage-report  # coverage, as CI reports it
 dotnet run --project samelhag.dev          # http://localhost:5264
 dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 ```
@@ -23,7 +25,7 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   - `site-interop.js`: skip link, mobile drawer, focus on the new page's `h1` after navigation, and per-page setup on
     first load and on Blazor's `enhancedload` (starts the simulation, typesets KaTeX).
   - `heat-physics.js`: the solver alone (panel-method flow + finite-difference heat), no DOM. The browser gets it as
-    `window.HeatPhysics`; Node `require`s it, which is how `tests/simulation/validate.cjs` runs it.
+    `window.HeatPhysics`; Node `require`s it, which is how `samelhag.dev.Tests/Simulation/validate.cjs` runs it.
   - `heatSimulation.js`: drawing, controls, and statistics for the solver. Binds to element ids in
     `Components/Pages/HeatTransfer.razor`; keep those ids stable.
   - `maze-background.js`: decorative canvas behind every page; holds still on the simulation page.
@@ -43,7 +45,7 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 ## Rules
 
 - **Numbers on the simulation pages must come from the solver.** If you change `heat-physics.js`, rerun
-  `tests/simulation/validate.cjs` and update the figures on `/heatsimulation`, `/projects/heat-transfer`, and
+  `samelhag.dev.Tests/Simulation/validate.cjs` and update the figures on `/heatsimulation`, `/projects/heat-transfer`, and
   in `Data/Projects.cs` if they move.
 - **Contact form:** keep the decoy field, timing checks, and per-visit cooldown in `Contact.razor`, and the
   server-side validation plus `ContactRateLimiter` in `EmailService` (the enforcement point, since a Blazor
@@ -55,6 +57,22 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 - **Packages:** add versions to `Directory.Packages.props`. Warnings fail the build, so fix them rather than suppress them,
   unless there's a reason worth a comment (see `ASPIRE010` in the AppHost project).
 - Secrets (`samelhagdevSMTP:Username` / `Password`) come from user secrets locally and environment variables in production. Never commit them.
+
+## Pull requests and releases
+
+- Work on a branch and open a pull request; `main` only takes squash merges, and the **Build and test** check must pass.
+- **Versions** are SemVer, read for a website: major = a URL removed or renamed, or a redesign; minor = something
+  visitors can see (a page, a project, a simulation feature); patch = fixes. Tests, CI, docs, and refactoring alone
+  don't need a release.
+- **To release:** set `<Version>` in `Directory.Build.props` and add a `CHANGELOG.md` entry in the pull request, then
+  after it merges, publish a GitHub Release tagged `vX.Y.Z` on the merge commit with that entry as its notes.
+  Publishing is what deploys.
+- **Workflow security** (the repository is public and the deploy runner is the production server):
+  - Pull request workflows run on GitHub-hosted runners only. Never give a `pull_request` job `runs-on: self-hosted`,
+    and never use `pull_request_target`.
+  - Only `deploy.yml` uses the self-hosted runner (`[self-hosted, iis-deploy]`, environment `production`).
+  - Anything a pull request run produces (artifacts, coverage) is data: never run it, and never deploy it.
+  - Pin actions to a full commit SHA with the version in a comment; Dependabot updates them.
 
 ## Spec Kit
 

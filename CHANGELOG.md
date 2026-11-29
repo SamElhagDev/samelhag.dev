@@ -49,4 +49,14 @@ and a code-quality pass, and it starts versioned releases with notes for every d
   and the solver validation.
 - **Dependencies:** all NuGet versions in `Directory.Packages.props`, packages restricted to nuget.org, and
   Dependabot for NuGet, npm, and GitHub Actions.
-- **CI:** GitHub Actions updated to current versions (Node 24); `/sitemap.xml` added to the post-deploy smoke test.
+- **Pull requests:** `main` takes changes only through pull requests, which must pass the CI checks. Checks run
+  on GitHub-hosted runners, so code from a pull request never runs on the production server; workflow runs for
+  outside contributors need approval.
+- **Coverage:** tests report line and branch coverage, posted as a comment on each pull request.
+- **Releases deploy:** publishing a GitHub Release (`vX.Y.Z`) deploys it, and any earlier tag can be redeployed
+  by hand. The deploy builds from the tag, runs the tests again, stamps the version into the build, and keeps
+  the backup, smoke test (now including `/sitemap.xml`), and automatic rollback.
+- **Workflow hardening:** every action pinned to a commit SHA, read-only tokens, and a `production`
+  environment that only accepts `main` and release tags.
+- **Layout:** the test project moved to `samelhag.dev.Tests/`, beside the web project, with the solver
+  validation in `samelhag.dev.Tests/Simulation/`.

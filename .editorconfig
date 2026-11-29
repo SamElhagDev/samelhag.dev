@@ -18,5 +18,5 @@ csharp_prefer_braces = true:silent
 dotnet_sort_system_directives_first = true
 
 # xUnit test names read as sentences (Frees_slots_as_the_window_slides).
-[tests/**.cs]
+[samelhag.dev.Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
