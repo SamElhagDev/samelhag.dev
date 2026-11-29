@@ -64,8 +64,8 @@ jobs:
       if: steps.release.outputs.exists == 'true'
       env:
         TAG: ${{ steps.release.outputs.tag }}
-        ZIP: ${{ steps.release.outputs.zip }}
-      run: gh release download "$TAG" --pattern "$ZIP" --dir dist
+        ASSET: ${{ steps.release.outputs.zip }}
+      run: gh release download "$TAG" --pattern "$ASSET" --dir dist
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       if: steps.release.outputs.exists == 'false'
@@ -95,22 +95,23 @@ jobs:
         node samelhag.dev.Tests/Simulation/validate.cjs
         dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version="$VERSION"
 
+    # The file name is in ASSET, not ZIP: Info-ZIP reads a ZIP environment variable as extra options.
     - name: Attach the build to the release
       if: steps.release.outputs.exists == 'false'
       env:
         TAG: ${{ steps.release.outputs.tag }}
-        ZIP: ${{ steps.release.outputs.zip }}
+        ASSET: ${{ steps.release.outputs.zip }}
       run: |
         mkdir dist
-        (cd publish && zip -qr "../dist/$ZIP" .)
-        (cd dist && sha256sum "$ZIP" > "$ZIP.sha256")
-        gh release upload "$TAG" "dist/$ZIP" "dist/$ZIP.sha256"
+        (cd publish && zip -qr "../dist/$ASSET" .)
+        (cd dist && sha256sum "$ASSET" > "$ASSET.sha256")
+        gh release upload "$TAG" "dist/$ASSET" "dist/$ASSET.sha256"
 
     - name: Hash the build
       id: hash
       env:
-        ZIP: ${{ steps.release.outputs.zip }}
-      run: echo "sha256=$(sha256sum "dist/$ZIP" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        ASSET: ${{ steps.release.outputs.zip }}
+      run: echo "sha256=$(sha256sum "dist/$ASSET" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Deploy to IIS
@@ -133,7 +134,7 @@ jobs:
     - name: Download and verify the release build
       env:
         TAG: ${{ needs.package.outputs.tag }}
-        ZIP: ${{ needs.package.outputs.zip }}
+        ASSET: ${{ needs.package.outputs.zip }}
         SHA256: ${{ needs.package.outputs.sha256 }}
         REPO: ${{ github.repository }}
       run: |
@@ -142,13 +143,13 @@ jobs:
         $dir = Join-Path $env:RUNNER_TEMP 'release'
         if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
         New-Item -ItemType Directory $dir | Out-Null
-        $zip = Join-Path $dir $env:ZIP
-        Invoke-WebRequest -Uri "https://github.com/$env:REPO/releases/download/$env:TAG/$env:ZIP" -OutFile $zip -UseBasicParsing
+        $zip = Join-Path $dir $env:ASSET
+        Invoke-WebRequest -Uri "https://github.com/$env:REPO/releases/download/$env:TAG/$env:ASSET" -OutFile $zip -UseBasicParsing
         $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($actual -ne $env:SHA256) { throw "Checksum mismatch for $($env:ZIP): expected $env:SHA256, got $actual" }
+        if ($actual -ne $env:SHA256) { throw "Checksum mismatch for $($env:ASSET): expected $env:SHA256, got $actual" }
         Expand-Archive $zip -DestinationPath (Join-Path $dir 'publish')
         "PUBLISH_DIR=$(Join-Path $dir 'publish')" >> $env:GITHUB_ENV
-        Write-Host "Verified $env:ZIP ($actual)"
+        Write-Host "Verified $env:ASSET ($actual)"
       shell: powershell
 
     - name: Back up current deployment
