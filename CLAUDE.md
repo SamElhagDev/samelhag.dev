@@ -6,8 +6,10 @@ Personal site of Sam Elhag. .NET 10 Blazor Web App, deployed to IIS by `.github/
 
 ```bash
 dotnet build samelhag.dev.slnx
-dotnet test samelhag.dev.slnx              # xUnit: rate limiter, project catalog
+dotnet test samelhag.dev.slnx              # xUnit: every page in memory (status, headers, nonce, HEAD), email rules, page list
 node tests/simulation/validate.cjs         # solver vs. the reference numbers quoted on the site (~15 s)
+npm ci && npm run typecheck                # type-checks wwwroot/js (no build step; files are served as written)
+dotnet format --verify-no-changes          # formatting, as CI checks it
 dotnet run --project samelhag.dev          # http://localhost:5264
 dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 ```
@@ -20,29 +22,42 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 - **Client behaviour lives in `wwwroot/js`**:
   - `site-interop.js`: skip link, mobile drawer, focus on the new page's `h1` after navigation, and per-page setup on
     first load and on Blazor's `enhancedload` (starts the simulation, typesets KaTeX).
-  - `heatSimulation.js`: panel-method flow + finite-difference heat solver. The physics functions are exported
-    for Node, which is how `tests/simulation/validate.cjs` runs them. It binds to element ids in
+  - `heat-physics.js`: the solver alone (panel-method flow + finite-difference heat), no DOM. The browser gets it as
+    `window.HeatPhysics`; Node `require`s it, which is how `tests/simulation/validate.cjs` runs it.
+  - `heatSimulation.js`: drawing, controls, and statistics for the solver. Binds to element ids in
     `Components/Pages/HeatTransfer.razor`; keep those ids stable.
   - `maze-background.js`: decorative canvas behind every page; holds still on the simulation page.
-  - `command-palette.js`: Ctrl/⌘K palette. Its `ACTIONS` list is hard-coded, so update it when pages change.
-- **Content is code**: identity and links in `Data/SiteInfo.cs`, projects in `Data/Projects.cs`, copy in the `.razor` files.
+  - `command-palette.js`: Ctrl/⌘K palette. Its entries come from `Data/CommandPalette.cs`, written into each page as JSON.
+  - Canvas colours come from the CSS tokens through `window.siteTheme` (in `site-interop.js`); don't hard-code hex values.
+  - Shared globals are typed in `types/site-globals.d.ts` for the type check.
+- **Content is code**: every public page is listed once in `Data/SitePages.cs` (it drives the menu, the command palette,
+  and `/sitemap.xml`, and a test fails if a routable page is missing from it). Identity and links are in `Data/SiteInfo.cs`,
+  projects in `Data/Projects.cs`, copy in the `.razor` files.
+- **Program.cs stays a list of steps**: security headers are in `Hosting/SecurityHeaders.cs`, HEAD support in
+  `Hosting/HeadRequests.cs`, the email pipeline in `Services/ContactFormServices.cs`.
+- **Build settings are shared**: `Directory.Build.props` (analyzers, warnings as errors) and `Directory.Packages.props`
+  (every NuGet version). Add a package version there, not in a .csproj.
 - **Theme in two places**: CSS custom properties in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs`
   (for MudBlazor). Change both together. Copper text uses `--bc-accent-light`; `--bc-accent-deep` is too dark for text.
 
 ## Rules
 
-- **Numbers on the simulation pages must come from the solver.** If you change `heatSimulation.js`, rerun
+- **Numbers on the simulation pages must come from the solver.** If you change `heat-physics.js`, rerun
   `tests/simulation/validate.cjs` and update the figures on `/heatsimulation`, `/projects/heat-transfer`, and
   in `Data/Projects.cs` if they move.
 - **Contact form:** keep the decoy field, timing checks, and per-visit cooldown in `Contact.razor`, and the
   server-side validation plus `ContactRateLimiter` in `EmailService` (the enforcement point, since a Blazor
-  circuit can be driven directly). Every message goes out through one SMTP account. Don't log visitors' email addresses.
-- **CSP:** `Program.cs` sends a Content-Security-Policy with a per-request nonce (`Services/CspNonce.cs`).
+  circuit can be driven directly). Every message goes out through one SMTP account. Log lines go in `Services/ContactLog.cs`;
+  never log anything a visitor typed, including their email address.
+- **CSP:** `Hosting/SecurityHeaders.cs` sends a Content-Security-Policy with a per-request nonce (`Services/CspNonce.cs`).
   Inline scripts need `nonce="@Nonce"` (see `App.razor`); new third-party script or font hosts must be added to the policy.
 - **Copy:** first person, specific, no filler. Don't add claims about Sam that aren't already on the site or in his repositories.
+- **Packages:** add versions to `Directory.Packages.props`. Warnings fail the build, so fix them rather than suppress them,
+  unless there's a reason worth a comment (see `ASPIRE010` in the AppHost project).
 - Secrets (`samelhagdevSMTP:Username` / `Password`) come from user secrets locally and environment variables in production. Never commit them.
 
 ## Spec Kit
 
-Features are specced under `specs/` with the `/speckit.*` commands. `.specify/scripts/powershell/update-agent-context.ps1`
-can append to this file; keep anything it adds accurate or remove it.
+Features are specced under `specs/` with the `/speckit.*` commands and checked against `.specify/memory/constitution.md`;
+keep the constitution in step when the architecture changes. The specs themselves are historical records.
+`.specify/scripts/powershell/update-agent-context.ps1` can append to this file; keep anything it adds accurate or remove it.

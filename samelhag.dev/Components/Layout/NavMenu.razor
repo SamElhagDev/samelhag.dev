@@ -1,11 +1,11 @@
 @* Primary navigation: a horizontal bar in the desktop header and a stacked list in the
-   mobile drawer. Links come from SiteInfo.Navigation; NavLink marks the current page. *@
+   mobile drawer. Links come from SitePages.Navigation; NavLink marks the current page. *@
 <nav class="@(Vertical ? "drawer-nav" : "site-nav")" aria-label="Primary">
     <ul class="@(Vertical ? "drawer-nav__list" : "site-nav__list")" role="list">
-        @foreach (var item in SiteInfo.Navigation)
+        @foreach (var item in SitePages.Navigation)
         {
             <li>
-                <NavLink class="@(Vertical ? "drawer-nav__link" : "site-nav__link")" href="@item.Href" Match="@item.Match">@item.Label</NavLink>
+                <NavLink class="@(Vertical ? "drawer-nav__link" : "site-nav__link")" href="@item.Path" Match="@item.Match">@item.Title</NavLink>
             </li>
         }
     </ul>

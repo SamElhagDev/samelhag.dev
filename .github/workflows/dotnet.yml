@@ -19,27 +19,36 @@ jobs:
   build:
     runs-on: self-hosted
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         # The runner is self-hosted and not ephemeral, so don't leave a token behind in
         # .git/config once the job finishes.
         persist-credentials: false
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '10.x'
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: '22'
 
     - name: Restore dependencies
-      run: dotnet restore
+      run: |
+        dotnet restore
+        npm ci --no-audit --no-fund
 
+    # Analyzer warnings fail the build (Directory.Build.props).
     - name: Build
       run: dotnet build --no-restore --configuration Release
+
+    - name: Check formatting
+      run: dotnet format --no-restore --verify-no-changes
+
+    - name: Type-check JavaScript
+      run: npm run typecheck
 
     - name: Test
       run: dotnet test --no-build --verbosity normal --configuration Release
@@ -88,7 +97,7 @@ jobs:
     # Fails the run (and triggers the rollback below) if the new build doesn't serve its main pages.
     - name: Smoke test
       run: |
-        $paths = '/', '/projects', '/heatsimulation', '/contact'
+        $paths = '/', '/projects', '/heatsimulation', '/contact', '/sitemap.xml'
         foreach ($path in $paths) {
           $ok = $false
           for ($attempt = 1; $attempt -le 12 -and -not $ok; $attempt++) {

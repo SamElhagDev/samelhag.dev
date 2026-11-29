@@ -1,0 +1,12 @@
+{
+  "name": "samelhag.dev-tooling",
+  "private": true,
+  "description": "Checks for the site's JavaScript. The site itself has no npm dependencies or build step.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "validate:simulation": "node tests/simulation/validate.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

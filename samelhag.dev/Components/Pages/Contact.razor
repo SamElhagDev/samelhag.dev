@@ -7,6 +7,7 @@
 @inject ISnackbar Snackbar
 @inject IEmailService EmailService
 @inject ILogger<Contact> Logger
+@inject TimeProvider Time
 
 <Seo Title="Contact"
      Description="Contact Sam Elhag by email or through the form on this page."
@@ -106,7 +107,7 @@
     {
         if (firstRender)
         {
-            _formReadyAt = DateTimeOffset.UtcNow;
+            _formReadyAt = Time.GetUtcNow();
         }
     }
 
@@ -124,16 +125,16 @@
         {
             // Logged rather than silent: if this ever fires on a genuine submission (an aggressive
             // autofill, say), there is a record of the message having been dropped.
-            Logger.LogWarning("Contact form submission dropped: decoy field was populated.");
+            ContactLog.DecoyFilled(Logger);
             await ReportSentAsync();
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
+        var now = Time.GetUtcNow();
 
         if (_formReadyAt is { } readyAt && now - readyAt < MinimumFillTime)
         {
-            Logger.LogWarning("Contact form submission dropped: submitted faster than a human can type.");
+            ContactLog.SubmittedTooFast(Logger);
             Snackbar.Add("That came through a little fast. Give it a moment and send again.", Severity.Warning);
             return;
         }
@@ -161,7 +162,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to send contact email.");
+            ContactLog.SendFailed(Logger, ex);
             Snackbar.Add("Something went wrong sending your message. Please try again later.", Severity.Error);
         }
         finally

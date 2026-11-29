@@ -1,6 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using samelhag.dev.Models;
@@ -10,6 +8,7 @@ namespace samelhag.dev.Services;
 public class EmailService(
     IOptions<EmailSettings> options,
     ContactRateLimiter rateLimiter,
+    IMailSender sender,
     ILogger<EmailService> logger) : IEmailService
 {
     private readonly EmailSettings _settings = options.Value;
@@ -22,10 +21,17 @@ public class EmailService(
 
         if (!rateLimiter.TryAcquire())
         {
-            logger.LogWarning("Contact email not sent: site-wide send window is full.");
+            ContactLog.RateLimited(logger);
             return ContactSendResult.RateLimited;
         }
 
+        await sender.SendAsync(BuildMessage(model));
+        ContactLog.Sent(logger);
+        return ContactSendResult.Sent;
+    }
+
+    private MimeMessage BuildMessage(ContactFormModel model)
+    {
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
         message.To.Add(MailboxAddress.Parse(_settings.RecipientEmail));
@@ -46,19 +52,7 @@ public class EmailService(
                 """
         };
 
-        using var client = new SmtpClient();
-        try
-        {
-            await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls);
-            await client.AuthenticateAsync(_settings.Username, _settings.Password);
-            await client.SendAsync(message);
-            logger.LogInformation("Contact email sent successfully.");
-            return ContactSendResult.Sent;
-        }
-        finally
-        {
-            await client.DisconnectAsync(true);
-        }
+        return message;
     }
 
     // Only the attributes' own messages are surfaced, never the submitted values.

@@ -1,10 +1,9 @@
-using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 
 namespace samelhag.dev.Data;
 
 /// <summary>
-/// Site-wide identity, contact details, and navigation. The layout, footer, SEO tags, and
+/// Site-wide identity and contact details (pages are in <see cref="SitePages"/>). The layout, footer, SEO tags, and
 /// pages all read from here so a link or address only ever changes in one place.
 /// </summary>
 public static class SiteInfo
@@ -28,15 +27,6 @@ public static class SiteInfo
     public const string XHandle = "@SamEElhag";
     public const string SourceUrl = "https://github.com/SamElhagDev/samelhag.dev";
 
-    public static readonly IReadOnlyList<NavItem> Navigation =
-    [
-        new("Home", "/", NavLinkMatch.All),
-        new("About", "/about"),
-        new("Interests", "/interests"),
-        new("Projects", "/projects"),
-        new("Contact", "/contact"),
-    ];
-
     public static readonly IReadOnlyList<SocialLink> Social =
     [
         new("GitHub", GitHubUrl, Icons.Custom.Brands.GitHub),
@@ -44,7 +34,5 @@ public static class SiteInfo
         new("X (Twitter)", XUrl, Icons.Custom.Brands.X),
     ];
 }
-
-public sealed record NavItem(string Label, string Href, NavLinkMatch Match = NavLinkMatch.Prefix);
 
 public sealed record SocialLink(string Label, string Url, string Icon);

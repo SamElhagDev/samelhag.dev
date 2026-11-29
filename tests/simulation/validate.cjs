@@ -5,7 +5,7 @@
 'use strict';
 
 const path = require('path');
-const sim = require(path.join(__dirname, '..', '..', 'samelhag.dev', 'wwwroot', 'js', 'heatSimulation.js'));
+const sim = require(path.join(__dirname, '..', '..', 'samelhag.dev', 'wwwroot', 'js', 'heat-physics.js'));
 
 let failures = 0;
 function check(name, actual, expected, tolerance) {

@@ -28,6 +28,7 @@
     <link rel="manifest" href="@Assets["site.webmanifest"]" />
 
     @StructuredDataScript
+    @CommandPaletteScript
 
     <ImportMap nonce="@Nonce" />
     <HeadOutlet />
@@ -42,6 +43,7 @@
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
     <script src="@Assets["js/site-interop.js"]"></script>
+    <script src="@Assets["js/heat-physics.js"]"></script>
     <script src="@Assets["js/heatSimulation.js"]"></script>
     <script src="@Assets["js/maze-background.js"]"></script>
     <script src="@Assets["js/command-palette.js"]"></script>
@@ -56,12 +58,16 @@
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
-    // Per-request CSP nonce, set by the response-header middleware in Program.cs.
+    // Per-request CSP nonce, set by the security-header middleware (Hosting/SecurityHeaders.cs).
     private string? Nonce => CspNonce.From(HttpContext);
 
     // Base64, so it cannot break out of the attribute it is interpolated into.
     private MarkupString StructuredDataScript =>
         new($"<script type=\"application/ld+json\" nonce=\"{Nonce}\">{StructuredDataJson}</script>");
+
+    // Entries for command-palette.js, built from SitePages and SiteInfo (Data/CommandPalette.cs).
+    private MarkupString CommandPaletteScript =>
+        new($"<script type=\"application/json\" id=\"{CommandPalette.ElementId}\" nonce=\"{Nonce}\">{CommandPalette.Json}</script>");
 
     // schema.org Person data for search engines. JsonSerializer escapes '<' and '&', so it is safe inside <script>.
     private static readonly string StructuredDataJson =
