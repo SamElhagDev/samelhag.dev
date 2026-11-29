@@ -21,7 +21,8 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 
 - **Static pages.** Every page is server-rendered HTML with Blazor's enhanced navigation between pages. Only the contact form (`Contact.razor`) is interactive, over a Blazor Server circuit, so reading the site doesn't hold a server connection open.
 - **Small scripts instead of components** (`wwwroot/js`): `site-interop.js` handles the skip link, the mobile drawer, moving focus to each new page's heading, and starting the simulation and KaTeX on the pages that need them. `command-palette.js` is a Ctrl/⌘K jump menu, and `maze-background.js` draws the background (a single still frame for `prefers-reduced-motion`, and paused on the simulation page).
-- **Contact form.** MailKit over SMTP with STARTTLS. It has a honeypot field, a minimum fill time, a per-visit cooldown, and a site-wide cap of 20 messages an hour (`ContactRateLimiter`), so spam can't burn through the sending account. Visitors' addresses aren't logged.
+- **Contact form.** MailKit over SMTP with STARTTLS. The page has a honeypot field, a minimum fill time, and a per-visit cooldown. `EmailService` re-validates every message server-side (a Blazor circuit can be driven directly) and enforces a site-wide cap of 10 messages per 10 minutes (`ContactRateLimiter`), so spam can't burn through the sending account. Visitors' addresses aren't logged.
+- **Security headers.** Middleware in `Program.cs` sets a Content-Security-Policy with a per-request nonce (used by the import map and the JSON-LD script), plus `nosniff`, referrer, permissions, and frame policies. HSTS is on outside Development, and `web.config` removes IIS's `X-Powered-By` header.
 - **Content is code.** Identity and links are in `Data/SiteInfo.cs`, projects in `Data/Projects.cs`, and page copy in the `.razor` files.
 - **Theme.** Tokens are CSS custom properties in `wwwroot/app.css`, mirrored in `Components/Layout/SiteTheme.cs` for MudBlazor. Type is IBM Plex Sans and IBM Plex Mono.
 - **SEO.** A `<Seo>` component emits the title, description, canonical URL, and Open Graph and Twitter tags. There's also schema.org `Person` JSON-LD, `sitemap.xml`, `robots.txt`, and a web manifest.
@@ -65,7 +66,7 @@ samelhag.dev/
 │   │   └── Shared/                Seo, PageHeader, ProjectCard, AirfoilGlyph, Icon
 │   ├── Data/                      SiteInfo, ProjectCatalog
 │   ├── Models/                    ContactFormModel
-│   ├── Services/                  EmailService, ContactRateLimiter
+│   ├── Services/                  EmailService, ContactRateLimiter, CspNonce
 │   ├── wwwroot/                   app.css, js/, images, sitemap.xml, robots.txt, manifest
 │   └── web.config                 IIS settings (removes X-Powered-By)
 ├── samelhag.dev.AppHost/          Aspire host for local development
@@ -73,7 +74,6 @@ samelhag.dev/
 ├── tests/
 │   ├── samelhag.dev.Tests/        xUnit tests
 │   └── simulation/validate.cjs    Solver validation
-├── prototypes/                    Early background prototype (not served)
 ├── specs/, .specify/              Spec Kit specs and templates
 └── .github/workflows/dotnet.yml   Build, test, deploy, smoke test, rollback
 ```
@@ -123,7 +123,7 @@ Every push to `main` runs `.github/workflows/dotnet.yml` on a self-hosted Window
 3. Back up the current deployment, stop the site and app pool, copy the new build, and start them again
 4. Smoke-test `/`, `/projects`, `/heatsimulation`, and `/contact`; if any fails, restore the backup
 
-The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind nginx, which adds the security headers (CSP, HSTS, frame and referrer policies). That configuration lives on the server, not in this repository.
+The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see Program.cs). The workflow runs with read-only repository permissions and doesn't persist the checkout token on the runner.
 
 ## Spec-driven development
 

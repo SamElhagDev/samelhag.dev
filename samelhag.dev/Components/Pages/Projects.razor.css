@@ -1,6 +1,6 @@
-/* Two columns on desktop, so four projects form an even 2 × 2 instead of 3 + 1. */
+/* Three columns on desktop, so the three projects under the featured one fill a single row. */
 .projects-grid {
-    --grid-min: 26rem;
+    --grid-min: 19rem;
     margin-top: var(--space-5);
 }
 

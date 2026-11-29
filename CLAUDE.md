@@ -34,8 +34,11 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 - **Numbers on the simulation pages must come from the solver.** If you change `heatSimulation.js`, rerun
   `tests/simulation/validate.cjs` and update the figures on `/heatsimulation`, `/projects/heat-transfer`, and
   in `Data/Projects.cs` if they move.
-- **Contact form:** keep the honeypot, timing checks, and `ContactRateLimiter`. Every message goes out through
-  one SMTP account. Don't log visitors' email addresses.
+- **Contact form:** keep the decoy field, timing checks, and per-visit cooldown in `Contact.razor`, and the
+  server-side validation plus `ContactRateLimiter` in `EmailService` (the enforcement point, since a Blazor
+  circuit can be driven directly). Every message goes out through one SMTP account. Don't log visitors' email addresses.
+- **CSP:** `Program.cs` sends a Content-Security-Policy with a per-request nonce (`Services/CspNonce.cs`).
+  Inline scripts need `nonce="@Nonce"` (see `App.razor`); new third-party script or font hosts must be added to the policy.
 - **Copy:** first person, specific, no filler. Don't add claims about Sam that aren't already on the site or in his repositories.
 - Secrets (`samelhagdevSMTP:Username` / `Password`) come from user secrets locally and environment variables in production. Never commit them.
 

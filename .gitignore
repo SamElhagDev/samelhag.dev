@@ -363,5 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 /nul
 
-# Claude Code per-user settings (permissions, local paths)
+# Machine-local command allowlist and paths, not shared project config.
 .claude/settings.local.json

@@ -6,8 +6,6 @@
 @using samelhag.dev.Services
 @inject ISnackbar Snackbar
 @inject IEmailService EmailService
-@inject ContactRateLimiter RateLimiter
-@inject TimeProvider Time
 @inject ILogger<Contact> Logger
 
 <Seo Title="Contact"
@@ -33,8 +31,8 @@
                                   Required="true" RequiredError="First name is required" autocomplete="given-name" />
                     <MudTextField @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="Last name is required" autocomplete="family-name" />
-                    <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email" MaxLength="254"
-                                  Required="true" RequiredError="Email is required" autocomplete="email" Class="span-full"
+                    <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
+                                  MaxLength="254" Required="true" RequiredError="Email is required" autocomplete="email" Class="span-full"
                                   Validation="@(new EmailAddressAttribute { ErrorMessage = "Invalid email address" })" />
                     <MudTextField @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
                                   Required="true" RequiredError="Subject is required" Class="span-full" />
@@ -42,12 +40,12 @@
                                   Required="true" RequiredError="Message is required" Class="span-full" />
                 </div>
 
-                @* Honeypot: off-screen and hidden from assistive tech. People never fill it in; naive bots do. *@
-                <div class="contact-hp" aria-hidden="true">
-                    <label>
-                        Website
-                        <input type="text" name="website" tabindex="-1" autocomplete="off" @bind="_model.Website" />
-                    </label>
+                @* Decoy field: off-screen, untabbable, hidden from assistive tech, so only a bot
+                   filling inputs blindly will populate it. Never shown to a real visitor. *@
+                <div class="contact-form__decoy" aria-hidden="true">
+                    <label for="contact-website">Website</label>
+                    <input id="contact-website" name="website" type="text"
+                           tabindex="-1" autocomplete="off" @bind="_decoy" />
                 </div>
 
                 <button type="button" class="btn btn--primary btn--lg btn--block contact-form__submit"
@@ -82,24 +80,33 @@
 </div>
 
 @code {
-    // Anything faster than this after the form becomes interactive is treated as automated.
+    // Nobody fills in a form this fast, so anything quicker than this is automation.
     private static readonly TimeSpan MinimumFillTime = TimeSpan.FromSeconds(3);
+
+    // Per visit, on top of the site-wide limit EmailService enforces: one person can't queue a burst.
     private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(30);
     private const int MaxSendsPerVisit = 3;
 
     private MudForm? _form;
     private bool _isSubmitting;
     private ContactFormModel _model = new();
-    private DateTimeOffset _interactiveAt = DateTimeOffset.MaxValue;
+
+    // Honeypot. Not part of ContactFormModel: it is an anti-bot artifact, not contact data, and
+    // keeping it out means the model EmailService validates stays exactly the submitted message.
+    private string _decoy = string.Empty;
+
+    // Set on the first interactive render, which prerendering does not reach, so this is the moment
+    // the form actually became usable in the browser.
+    private DateTimeOffset? _formReadyAt;
+
     private DateTimeOffset _lastSentAt = DateTimeOffset.MinValue;
     private int _sentThisVisit;
 
     protected override void OnAfterRender(bool firstRender)
     {
-        // Runs only once the circuit is live, not during prerendering.
         if (firstRender)
         {
-            _interactiveAt = Time.GetUtcNow();
+            _formReadyAt = DateTimeOffset.UtcNow;
         }
     }
 
@@ -113,13 +120,21 @@
             return;
         }
 
-        var now = Time.GetUtcNow();
-
-        // Likely bots get the normal success message and nothing is sent, so there's no signal to adapt to.
-        if (!string.IsNullOrEmpty(_model.Website) || now - _interactiveAt < MinimumFillTime)
+        if (!string.IsNullOrWhiteSpace(_decoy))
         {
-            Logger.LogInformation("Contact form submission dropped as likely automated");
-            await ShowSentAsync();
+            // Logged rather than silent: if this ever fires on a genuine submission (an aggressive
+            // autofill, say), there is a record of the message having been dropped.
+            Logger.LogWarning("Contact form submission dropped: decoy field was populated.");
+            await ReportSentAsync();
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+
+        if (_formReadyAt is { } readyAt && now - readyAt < MinimumFillTime)
+        {
+            Logger.LogWarning("Contact form submission dropped: submitted faster than a human can type.");
+            Snackbar.Add("That came through a little fast. Give it a moment and send again.", Severity.Warning);
             return;
         }
 
@@ -129,25 +144,25 @@
             return;
         }
 
-        if (!RateLimiter.TryAcquire())
-        {
-            Logger.LogWarning("Contact form rate limit reached; message not sent");
-            Snackbar.Add($"The form is busy right now. Please email {SiteInfo.Email} directly.", Severity.Warning);
-            return;
-        }
-
         _isSubmitting = true;
         try
         {
-            await EmailService.SendContactEmailAsync(_model);
+            var result = await EmailService.SendContactEmailAsync(_model);
+
+            if (result == ContactSendResult.RateLimited)
+            {
+                Snackbar.Add("The form is busy right now. Please try again in a few minutes, or email me directly.", Severity.Warning);
+                return;
+            }
+
             _sentThisVisit++;
             _lastSentAt = now;
-            await ShowSentAsync();
+            await ReportSentAsync();
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to send contact email");
-            Snackbar.Add($"Something went wrong sending your message. Please email {SiteInfo.Email} directly.", Severity.Error);
+            Logger.LogError(ex, "Failed to send contact email.");
+            Snackbar.Add("Something went wrong sending your message. Please try again later.", Severity.Error);
         }
         finally
         {
@@ -155,10 +170,13 @@
         }
     }
 
-    private async Task ShowSentAsync()
+    // Shown for a real send and for a dropped bot submission alike, so the filter is not discoverable.
+    private async Task ReportSentAsync()
     {
-        Snackbar.Add("Message sent. Thanks for writing.", Severity.Success);
+        Snackbar.Add("Message sent. I'll get back to you soon.", Severity.Success);
+
         _model = new ContactFormModel();
+        _decoy = string.Empty;
         await _form!.ResetAsync();
     }
 }

@@ -1,34 +1,42 @@
 namespace samelhag.dev.Services;
 
 /// <summary>
-/// Site-wide cap on contact emails. Every message goes out through one authenticated SMTP account,
-/// so a flood from any number of visitors must not exhaust its sending quota or get it flagged.
-/// The site sits behind a reverse proxy, so a per-IP limit would see one address for everyone;
-/// a global sliding window protects the account regardless.
+/// Site-wide cap on outbound contact emails, sized far above real traffic so it only trips under
+/// automated abuse. The asset being protected is the SMTP account's sending reputation, so the
+/// limit is deliberately global rather than per-client: rotating IPs must not buy more quota.
 /// </summary>
-public sealed class ContactRateLimiter(TimeProvider time, int maxPerWindow = 20, TimeSpan? window = null)
+/// <remarks>
+/// This cannot be ASP.NET Core's rate-limiting middleware. Interactive Blazor Server delivers the
+/// submit as a message on the existing SignalR circuit, not as an HTTP request, so middleware never
+/// sees it. The limit has to live at the point of send.
+/// </remarks>
+public sealed class ContactRateLimiter(TimeProvider time, int maxPerWindow = 10, TimeSpan? window = null)
 {
-    private readonly TimeSpan _window = window ?? TimeSpan.FromHours(1);
-    private readonly Queue<DateTimeOffset> _sent = new();
-    private readonly Lock _lock = new();
+    private readonly TimeSpan _window = window ?? TimeSpan.FromMinutes(10);
+    private readonly Queue<DateTimeOffset> _sends = new();
+    private readonly Lock _gate = new();
 
-    /// <summary>Reserves a send slot. Returns false when the window is full.</summary>
+    /// <summary>
+    /// Records a send against the current window. Returns false once the window is full, in which
+    /// case nothing is recorded and the caller must not send.
+    /// </summary>
     public bool TryAcquire()
     {
         var now = time.GetUtcNow();
-        lock (_lock)
+
+        lock (_gate)
         {
-            while (_sent.Count > 0 && now - _sent.Peek() >= _window)
+            while (_sends.TryPeek(out var oldest) && now - oldest >= _window)
             {
-                _sent.Dequeue();
+                _sends.Dequeue();
             }
 
-            if (_sent.Count >= maxPerWindow)
+            if (_sends.Count >= maxPerWindow)
             {
                 return false;
             }
 
-            _sent.Enqueue(now);
+            _sends.Enqueue(now);
             return true;
         }
     }

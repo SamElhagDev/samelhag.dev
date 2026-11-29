@@ -44,17 +44,6 @@ public static class ProjectCatalog
             Illustration: ProjectIllustration.Airfoil),
 
         new(
-            Slug: "us-vote-map",
-            Title: "US Vote Map",
-            Status: "In progress · private repository · not deployed yet",
-            Summary: "An election map that puts certified results and forecasts side by side for presidential, House, and Senate races. " +
-                     "Results come from the MIT Election Data and Science Lab and FEC certified counts. Forecasts come from Sabato's Crystal Ball, " +
-                     "270toWin's consensus map, and Kalshi market prices converted into race ratings. Each source has its own ingester, tested " +
-                     "against saved fixtures, and every dataset records where it came from.",
-            Metrics: ["Presidential, House, Senate", "5 data sources", "County-level presidential results", "119th Congress districts"],
-            Tags: [".NET 10", "Blazor", "EF Core", "SQLite", "D3.js", "xUnit", "Playwright"]),
-
-        new(
             Slug: "discord-admin-bot",
             Title: "Discord admin bot",
             Status: "Running in my home lab · public repository",

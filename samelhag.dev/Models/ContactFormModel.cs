@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace samelhag.dev.Models;
 
+// EmailService validates these attributes before sending. The form's own field-level rules are for
+// fast feedback; they are not the enforcement point, because a Blazor circuit can be driven directly.
 public class ContactFormModel
 {
     [Required(ErrorMessage = "First name is required")]
@@ -14,7 +16,7 @@ public class ContactFormModel
 
     [Required(ErrorMessage = "Email is required")]
     [EmailAddress(ErrorMessage = "Invalid email address")]
-    [MaxLength(254, ErrorMessage = "Email cannot exceed 254 characters")]
+    [MaxLength(254, ErrorMessage = "Email cannot exceed 254 characters")] // RFC 5321 path limit
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Subject is required")]
@@ -24,9 +26,4 @@ public class ContactFormModel
     [Required(ErrorMessage = "Message is required")]
     [MaxLength(10000, ErrorMessage = "Message cannot exceed 10,000 characters")]
     public string Message { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Honeypot. The field is hidden from people and assistive tech, so anything typed into it came from a bot.
-    /// </summary>
-    public string Website { get; set; } = string.Empty;
 }
