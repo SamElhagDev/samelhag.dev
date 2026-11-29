@@ -178,7 +178,9 @@ The site uses [Semantic Versioning](https://semver.org/): a major version remove
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE).
+All rights reserved. The code is public so it can be read, but no part of it (code, text, images, or design) may be copied, modified, or reused without written permission. See [LICENSE](LICENSE).
+
+Release 1.0.0 was published under the GNU AGPL v3.0; this applies from 1.0.1 onward.
 
 ## Contact
 
