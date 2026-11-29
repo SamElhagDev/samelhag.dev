@@ -9,7 +9,6 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="MudBlazor" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 
   <ItemGroup>

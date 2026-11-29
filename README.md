@@ -47,10 +47,10 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 | | |
 |---|---|
 | Runtime | .NET 10, Blazor Web App (static SSR, Interactive Server for the contact form) |
-| Components | MudBlazor 9.6 (theme provider, form inputs, snackbars) |
+| Components | MudBlazor 9.14 (theme provider, form inputs, snackbars) |
 | Client | Vanilla JavaScript and the Canvas 2D API |
 | Math | KaTeX 0.16.9, loaded only on the two pages that need it |
-| Email | MailKit 4.17 |
+| Email | MailKit 5.0 (MimeKit.Core, no BouncyCastle) |
 | Local orchestration | Aspire 13.6 AppHost with OpenTelemetry, health checks, and service discovery |
 | Tests | xUnit, with the whole site run in memory (WebApplicationFactory) and coverage (coverlet, ReportGenerator); Node for the solver validation; TypeScript to type-check the JavaScript |
 | CI and hosting | GitHub Actions: checks on GitHub-hosted runners, deploys to IIS on a self-hosted Windows runner, behind nginx |
@@ -80,7 +80,7 @@ samelhag.dev/
 ├── .github/
 │   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
 │   ├── workflows/coverage-comment.yml  Posts the coverage comment on PRs
-│   ├── workflows/deploy.yml       Package a release (zip on the release page), deploy it to IIS, smoke test, rollback
+│   ├── workflows/deploy.yml       Package a release, deploy it to IIS, smoke test, rollback
 │   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
 ├── CHANGELOG.md                   Release notes for each version
 ├── Directory.Build.props          Version and shared build settings (analyzers, warnings as errors)
@@ -142,19 +142,19 @@ Changes reach `main` only through pull requests (squash merge), and `main` requi
 
 **Deploy** (`.github/workflows/deploy.yml`) runs for a published release, or by hand with an existing tag (to redeploy or roll back):
 
-1. **Package** (GitHub-hosted): build and test the tag, publish it with the release version, and attach `samelhag.dev-X.Y.Z.zip` and its `.sha256` to the release. A redeploy reuses the zip already on the release.
-2. **Deploy** (the self-hosted Windows runner that hosts IIS): download that zip, check it against the hash from the package job, back up the current deployment, stop the site, copy the build in, and start it
+1. **Package** (GitHub-hosted, read-only): publish the tag with the release version and keep it as a zip artifact of the run. The tagged commit already passed the required CI check on `main`, so it isn't tested again. Nothing is attached to the release, which has only GitHub's source archives; a redeploy publishes the tag again.
+2. **Deploy** (the self-hosted Windows runner that hosts IIS): download that artifact, check it against the hash from the package job, back up the current deployment, stop the site, copy the build in, and start it
 3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, and `/sitemap.xml`; if any fails, restore the backup
 
 **Keeping pull request code off the server.** The repository is public, so anyone can open a pull request:
 
 - CI uses the `pull_request` trigger on GitHub-hosted runners: pull request code runs on a VM that is thrown away, with a read-only token and no secrets. `pull_request_target` is never used.
 - Workflow runs for pull requests from outside collaborators need approval. Check what a pull request changes under `.github/` before approving it.
-- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it. On the server it checks out no code, builds nothing, and has no repository token: it only downloads the release zip and verifies its hash. Nothing a pull request produced is ever deployed.
+- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it. On the server it checks out no code, builds nothing, and has no repository token: it only downloads the run's build artifact and verifies its hash. Nothing a pull request produced is ever deployed.
 - The coverage comment is posted by a separate `workflow_run` workflow that treats the CI artifact as data and never runs pull request code.
 - Every action is pinned to a commit SHA; Dependabot keeps the pins current.
 
-Dependabot opens weekly pull requests for NuGet (including the `reportgenerator` tool), npm, and GitHub Actions updates. High and critical NuGet security advisories fail the build; low and moderate ones are warnings.
+Dependabot opens one grouped pull request a week per ecosystem: NuGet (including the `reportgenerator` tool), npm, and GitHub Actions. It skips major versions of `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, and `System.*`, which move with the .NET version. Dependabot alerts and security updates are on, so a pull request for a published advisory arrives without waiting for the weekly run. High and critical NuGet security advisories also fail the build; low and moderate ones are warnings.
 
 The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflows run with read-only repository permissions (the coverage comment adds permission to comment) and don't persist the checkout token on the runner.
 
