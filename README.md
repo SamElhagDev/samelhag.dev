@@ -80,7 +80,7 @@ samelhag.dev/
 ├── .github/
 │   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
 │   ├── workflows/coverage-comment.yml  Posts the coverage comment on PRs
-│   ├── workflows/deploy.yml       Deploy a release to IIS, smoke test, rollback (self-hosted)
+│   ├── workflows/deploy.yml       Package a release (zip on the release page), deploy it to IIS, smoke test, rollback
 │   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
 ├── CHANGELOG.md                   Release notes for each version
 ├── Directory.Build.props          Version and shared build settings (analyzers, warnings as errors)
@@ -140,17 +140,17 @@ Changes reach `main` only through pull requests (squash merge), and `main` requi
 
 **Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). Publishing a GitHub Release (tag `vX.Y.Z`) deploys it.
 
-**Deploy** (`.github/workflows/deploy.yml`) runs on the self-hosted Windows runner that hosts IIS, for a published release or when run by hand with an existing tag (to redeploy or roll back):
+**Deploy** (`.github/workflows/deploy.yml`) runs for a published release, or by hand with an existing tag (to redeploy or roll back):
 
-1. Check out the tag, build, and run the tests and solver validation again
-2. Publish with the release version, back up the current deployment, stop the site, copy the new build, and start it
+1. **Package** (GitHub-hosted): build and test the tag, publish it with the release version, and attach `samelhag.dev-X.Y.Z.zip` and its `.sha256` to the release. A redeploy reuses the zip already on the release.
+2. **Deploy** (the self-hosted Windows runner that hosts IIS): download that zip, check it against the hash from the package job, back up the current deployment, stop the site, copy the build in, and start it
 3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, and `/sitemap.xml`; if any fails, restore the backup
 
 **Keeping pull request code off the server.** The repository is public, so anyone can open a pull request:
 
 - CI uses the `pull_request` trigger on GitHub-hosted runners: pull request code runs on a VM that is thrown away, with a read-only token and no secrets. `pull_request_target` is never used.
 - Workflow runs for pull requests from outside collaborators need approval. Check what a pull request changes under `.github/` before approving it.
-- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it, and it builds from the tag rather than reusing anything a pull request produced.
+- The deploy job targets the runner by its `iis-deploy` label and uses the `production` environment, which only accepts `main` and `v*` tags. Pull requests never trigger it. On the server it checks out no code, builds nothing, and has no repository token: it only downloads the release zip and verifies its hash. Nothing a pull request produced is ever deployed.
 - The coverage comment is posted by a separate `workflow_run` workflow that treats the CI artifact as data and never runs pull request code.
 - Every action is pinned to a commit SHA; Dependabot keeps the pins current.
 

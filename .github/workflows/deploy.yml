@@ -1,8 +1,14 @@
-# Deploys a release to IIS on the self-hosted runner.
+# Packages a release and deploys it to IIS.
 #
 # Only two things start it: publishing a GitHub Release, or someone with write access running it by
-# hand for an existing tag (to redeploy or roll back). Pull requests never run here, and the
-# `production` environment only accepts runs for main or v* tags.
+# hand for an existing tag (to redeploy or roll back). Pull requests never run here.
+#
+#   package  GitHub-hosted. Builds and tests the tag, and attaches samelhag.dev-X.Y.Z.zip (plus a .sha256)
+#            to the release. If the release already has the zip (a redeploy), it reuses it, so the file
+#            on the release page is always the one that was deployed.
+#   deploy   Self-hosted, `production` environment. Downloads that zip, checks it against the hash the
+#            package job computed, and copies it into IIS. It checks out no code, builds nothing, and
+#            gets no repository token.
 name: Deploy
 
 on:
@@ -22,57 +28,127 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-env:
-  SITE_NAME: SamElhagDev
-  APP_POOL: SamElhag.Dev
-  SITE_PATH: C:\inetpub\sites\SamElhagDev
-  BACKUP_PATH: C:\inetpub\sites\SamElhagDev.previous
-  SITE_URL: https://samelhag.dev
-
 jobs:
-  deploy:
-    name: Deploy to IIS
-    runs-on: [ self-hosted, iis-deploy ]
-    environment:
-      name: production
-      url: https://samelhag.dev
+  package:
+    name: Package release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # attach the build to the release
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      zip: ${{ steps.release.outputs.zip }}
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
     - name: Resolve release tag
       id: release
       env:
         TAG: ${{ github.event.release.tag_name || inputs.tag }}
       run: |
-        if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { throw "Not a release tag: '$env:TAG'" }
-        "tag=$env:TAG" >> $env:GITHUB_OUTPUT
-        "version=$($env:TAG.Substring(1))" >> $env:GITHUB_OUTPUT
-      shell: powershell
+        if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Not a release tag: '$TAG'" >&2; exit 1; fi
+        version="${TAG#v}"
+        zip="samelhag.dev-$version.zip"
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "zip=$zip" >> "$GITHUB_OUTPUT"
+        if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxF "$zip"; then
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Download the existing release build
+      if: steps.release.outputs.exists == 'true'
+      env:
+        TAG: ${{ steps.release.outputs.tag }}
+        ZIP: ${{ steps.release.outputs.zip }}
+      run: gh release download "$TAG" --pattern "$ZIP" --dir dist
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      if: steps.release.outputs.exists == 'false'
       with:
         ref: refs/tags/${{ steps.release.outputs.tag }}
-        # The runner is not ephemeral, so don't leave a token behind in .git/config.
         persist-credentials: false
 
     - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      if: steps.release.outputs.exists == 'false'
       with:
         dotnet-version: '10.x'
 
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      if: steps.release.outputs.exists == 'false'
       with:
         node-version: '22'
 
-    # The tagged commit already passed CI on main; this is a last check on the machine that serves it.
-    - name: Build and test
+    # The tagged commit already passed CI on main; this checks the exact tree being packaged.
+    - name: Build, test, and publish
+      if: steps.release.outputs.exists == 'false'
+      env:
+        VERSION: ${{ steps.release.outputs.version }}
       run: |
         dotnet restore
         dotnet build --no-restore --configuration Release
         dotnet test --no-build --configuration Release
         node samelhag.dev.Tests/Simulation/validate.cjs
+        dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version="$VERSION"
 
-    - name: Publish
+    - name: Attach the build to the release
+      if: steps.release.outputs.exists == 'false'
       env:
-        VERSION: ${{ steps.release.outputs.version }}
-      run: dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version=$env:VERSION
+        TAG: ${{ steps.release.outputs.tag }}
+        ZIP: ${{ steps.release.outputs.zip }}
+      run: |
+        mkdir dist
+        (cd publish && zip -qr "../dist/$ZIP" .)
+        (cd dist && sha256sum "$ZIP" > "$ZIP.sha256")
+        gh release upload "$TAG" "dist/$ZIP" "dist/$ZIP.sha256"
+
+    - name: Hash the build
+      id: hash
+      env:
+        ZIP: ${{ steps.release.outputs.zip }}
+      run: echo "sha256=$(sha256sum "dist/$ZIP" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to IIS
+    needs: package
+    runs-on: [ self-hosted, iis-deploy ]
+    timeout-minutes: 20
+    permissions: {}   # downloads a public release file; needs no repository access
+    environment:
+      name: production
+      url: https://samelhag.dev
+    env:
+      SITE_NAME: SamElhagDev
+      APP_POOL: SamElhag.Dev
+      SITE_PATH: C:\inetpub\sites\SamElhagDev
+      BACKUP_PATH: C:\inetpub\sites\SamElhagDev.previous
+      SITE_URL: https://samelhag.dev
+    steps:
+    # The hash comes from the package job, not from the release, so a file swapped on the release
+    # page after packaging fails this check.
+    - name: Download and verify the release build
+      env:
+        TAG: ${{ needs.package.outputs.tag }}
+        ZIP: ${{ needs.package.outputs.zip }}
+        SHA256: ${{ needs.package.outputs.sha256 }}
+        REPO: ${{ github.repository }}
+      run: |
+        $ProgressPreference = 'SilentlyContinue'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $dir = Join-Path $env:RUNNER_TEMP 'release'
+        if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+        New-Item -ItemType Directory $dir | Out-Null
+        $zip = Join-Path $dir $env:ZIP
+        Invoke-WebRequest -Uri "https://github.com/$env:REPO/releases/download/$env:TAG/$env:ZIP" -OutFile $zip -UseBasicParsing
+        $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $env:SHA256) { throw "Checksum mismatch for $($env:ZIP): expected $env:SHA256, got $actual" }
+        Expand-Archive $zip -DestinationPath (Join-Path $dir 'publish')
+        "PUBLISH_DIR=$(Join-Path $dir 'publish')" >> $env:GITHUB_ENV
+        Write-Host "Verified $env:ZIP ($actual)"
       shell: powershell
 
     - name: Back up current deployment
@@ -99,7 +175,7 @@ jobs:
 
     - name: Deploy to IIS
       run: |
-        Copy-Item -Path "./publish/*" -Destination $env:SITE_PATH -Recurse -Force
+        Copy-Item -Path "$env:PUBLISH_DIR\*" -Destination $env:SITE_PATH -Recurse -Force
       shell: powershell
 
     - name: Start IIS app pool and site

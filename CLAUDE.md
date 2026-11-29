@@ -66,11 +66,12 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   don't need a release.
 - **To release:** set `<Version>` in `Directory.Build.props` and add a `CHANGELOG.md` entry in the pull request, then
   after it merges, publish a GitHub Release tagged `vX.Y.Z` on the merge commit with that entry as its notes.
-  Publishing is what deploys.
+  Publishing is what deploys: `deploy.yml` attaches `samelhag.dev-X.Y.Z.zip` to the release and deploys that file.
 - **Workflow security** (the repository is public and the deploy runner is the production server):
   - Pull request workflows run on GitHub-hosted runners only. Never give a `pull_request` job `runs-on: self-hosted`,
     and never use `pull_request_target`.
-  - Only `deploy.yml` uses the self-hosted runner (`[self-hosted, iis-deploy]`, environment `production`).
+  - Only `deploy.yml`'s deploy job uses the self-hosted runner (`[self-hosted, iis-deploy]`, environment `production`),
+    and it only downloads and verifies the release zip. Building and packaging happen on GitHub-hosted runners.
   - Anything a pull request run produces (artifacts, coverage) is data: never run it, and never deploy it.
   - Pin actions to a full commit SHA with the version in a comment; Dependabot updates them.
 
