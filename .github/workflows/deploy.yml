@@ -3,9 +3,9 @@
 # Only two things start it: publishing a GitHub Release, or someone with write access running it by
 # hand for an existing tag (to redeploy or roll back). Pull requests never run here.
 #
-#   package  GitHub-hosted, read-only. Builds and tests the tag and keeps the published site as a
-#            workflow artifact of this run (nothing is attached to the release; it keeps only GitHub's
-#            source archives). A redeploy rebuilds the tag the same way.
+#   package  GitHub-hosted, read-only. Publishes the tag (which already passed the required CI check on
+#            main) and keeps it as a workflow artifact of this run. Nothing is attached to the release,
+#            which keeps only GitHub's source archives. A redeploy publishes the tag again.
 #   deploy   Self-hosted, `production` environment. Downloads that artifact, checks it against the hash
 #            the package job computed, and copies it into IIS. It checks out no code, builds nothing,
 #            and gets no repository token.
@@ -56,20 +56,10 @@ jobs:
       with:
         dotnet-version: '10.x'
 
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-      with:
-        node-version: '22'
-
-    # The tagged commit already passed CI on main; this checks the exact tree being packaged.
-    - name: Build, test, and publish
+    - name: Publish
       env:
         VERSION: ${{ steps.release.outputs.version }}
-      run: |
-        dotnet restore
-        dotnet build --no-restore --configuration Release
-        dotnet test --no-build --configuration Release
-        node samelhag.dev.Tests/Simulation/validate.cjs
-        dotnet publish ./samelhag.dev/samelhag.dev.csproj --no-restore --configuration Release --output ./publish -p:Version="$VERSION"
+      run: dotnet publish ./samelhag.dev/samelhag.dev.csproj --configuration Release --output ./publish -p:Version="$VERSION"
 
     # The file name is in ASSET, not ZIP: Info-ZIP reads a ZIP environment variable as extra options.
     - name: Zip and hash the build
@@ -104,12 +94,7 @@ jobs:
       BACKUP_PATH: C:\inetpub\sites\SamElhagDev.previous
       SITE_URL: https://samelhag.dev
     steps:
-    - name: Clear the download folder
-      run: |
-        $dir = Join-Path $env:RUNNER_TEMP 'release'
-        if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
-      shell: powershell
-
+    # RUNNER_TEMP is emptied at the start of every job, so nothing from an earlier run is left here.
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: site

@@ -4,6 +4,31 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.1 (2026-11-29)
+
+Dependency updates and a leaner deploy. Nothing visitors see changes.
+
+### Security and dependencies
+
+- **MailKit 5.0:** the contact form's email library now uses `MimeKit.Core` and no longer depends on
+  BouncyCastle, so the cryptography stack it pulled in (and the `System.Security.Cryptography.Pkcs` pin that
+  patched it) is gone. The SMTP code needed one `using` for the new send API.
+- **Updated:** MudBlazor 9.14, OpenTelemetry 1.21, Microsoft.Extensions.Http.Resilience and ServiceDiscovery
+  10.11.1, Microsoft.NET.Test.Sdk 18.12, coverlet 10.1.1, xunit runner 3.1.5, ReportGenerator 5.6.1, and
+  TypeScript 7.0 for the JavaScript type check.
+- **Scanned:** no known vulnerabilities in any NuGet package (including transitive ones) or npm package.
+- **Dependabot alerts and security updates** are now on. Weekly updates arrive as one grouped pull request per
+  ecosystem, and major versions of packages tied to the .NET version are skipped.
+
+### Releases and deployment
+
+- **Releases carry only the source archives.** The build goes from the package job to the deploy job as a
+  workflow artifact of the run, checked against its SHA-256, instead of being attached to the release.
+- **Leaner packaging:** the package job publishes the tag without building and testing it a second time,
+  since the same commit already passed the required CI check on `main`. The workflow no longer needs write
+  access to the repository.
+- **CI** caches npm downloads.
+
 ## 1.0.0 (2026-11-29)
 
 The first versioned release. It covers the site as it stands after the audit overhaul, the security work,
