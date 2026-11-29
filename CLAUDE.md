@@ -60,7 +60,7 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 
 ## Pull requests and releases
 
-- Work on a branch and open a pull request; `main` only takes squash merges, and the **Build and test** check must pass.
+- Work on a branch and open a pull request; `main` takes merge commits, squash, or rebase, and the **Build and test** check must pass.
 - **Versions** are SemVer, read for a website: major = a URL removed or renamed, or a redesign; minor = something
   visitors can see (a page, a project, a simulation feature); patch = fixes. Tests, CI, docs, and refactoring alone
   don't need a release.

@@ -28,6 +28,7 @@ Dependency updates and a leaner deploy. Nothing visitors see changes.
   since the same commit already passed the required CI check on `main`. The workflow no longer needs write
   access to the repository.
 - **CI** caches npm downloads.
+- **Merge styles:** pull requests can be merged with a merge commit, squash, or rebase (previously squash only).
 
 ## 1.0.0 (2026-11-29)
 

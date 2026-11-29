@@ -130,7 +130,7 @@ To add a page, create a component with an `@page` route, a `<Seo>` block, and a 
 
 ## Pull requests, releases, and deployment
 
-Changes reach `main` only through pull requests (squash merge), and `main` requires the **Build and test** check to pass.
+Changes reach `main` only through pull requests (merge commit, squash, or rebase), and `main` requires the **Build and test** check to pass.
 
 **CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub-hosted runners:
 
