@@ -79,7 +79,7 @@ samelhag.dev/
 ├── specs/, .specify/              Spec Kit specs, templates, and the project constitution
 ├── .github/
 │   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
-│   ├── workflows/coverage-comment.yml  Posts the coverage comment on PRs
+│   ├── workflows/coverage-comment.yml  Posts coverage on PRs, while open and after merge
 │   ├── workflows/deploy.yml       Package a release, deploy it to IIS, smoke test, rollback
 │   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
 ├── CHANGELOG.md                   Release notes for each version
@@ -136,7 +136,7 @@ Changes reach `main` only through pull requests (merge commit, squash, or rebase
 
 1. Build in Release (analyzer warnings fail it), check formatting, and type-check the JavaScript
 2. Run the xUnit tests with coverage, and the solver validation
-3. Write the coverage summary to the run; on a pull request, `coverage-comment.yml` posts it as a comment
+3. Write the coverage summary to the run. On a pull request, `coverage-comment.yml` posts it as a comment, updated on every push, with the change against `main`. After the PR merges (merge commit, squash, or rebase) it adds a "Coverage after merge" comment for the commit that landed, compared with `main` before the merge
 
 **Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). Publishing a GitHub Release (tag `vX.Y.Z`) deploys it.
 

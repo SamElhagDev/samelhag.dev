@@ -83,3 +83,12 @@ jobs:
         name: pr-coverage
         path: pr-coverage/
         retention-days: 7
+
+    # Coverage of main after each merge: the baseline PR comments compare against, and what
+    # coverage-comment.yml reports back on the pull request that was merged.
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: github.event_name == 'push'
+      with:
+        name: main-coverage
+        path: coverage-report/Summary.json
+        retention-days: 90
