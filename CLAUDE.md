@@ -56,11 +56,12 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 - **Copy:** first person, specific, no filler. Don't add claims about Sam that aren't already on the site or in his repositories.
 - **Packages:** add versions to `Directory.Packages.props`. Warnings fail the build, so fix them rather than suppress them,
   unless there's a reason worth a comment (see `ASPIRE010` in the AppHost project).
+- **License:** all rights reserved (see `LICENSE`). Don't add open-source license files or headers, and treat third-party code as under its own license.
 - Secrets (`samelhagdevSMTP:Username` / `Password`) come from user secrets locally and environment variables in production. Never commit them.
 
 ## Pull requests and releases
 
-- Work on a branch and open a pull request; `main` only takes squash merges, and the **Build and test** check must pass.
+- Work on a branch and open a pull request; `main` takes merge commits, squash, or rebase, and the **Build and test** check must pass.
 - **Versions** are SemVer, read for a website: major = a URL removed or renamed, or a redesign; minor = something
   visitors can see (a page, a project, a simulation feature); patch = fixes. Tests, CI, docs, and refactoring alone
   don't need a release.

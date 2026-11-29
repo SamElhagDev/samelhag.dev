@@ -6,7 +6,13 @@ can see, and a patch fixes something.
 
 ## 1.0.1 (2026-11-29)
 
-Dependency updates and a leaner deploy. Nothing visitors see changes.
+Dependency updates, a leaner deploy, and a new license. Nothing visitors see changes.
+
+### License
+
+- **All rights reserved.** The repository is no longer under the GNU AGPL v3.0: the code, page text, images,
+  and design may be read but not copied, modified, or reused without written permission (see `LICENSE`).
+  Version 1.0.0 stays under the AGPL for anyone who obtained it under that license.
 
 ### Security and dependencies
 
@@ -14,7 +20,7 @@ Dependency updates and a leaner deploy. Nothing visitors see changes.
   BouncyCastle, so the cryptography stack it pulled in (and the `System.Security.Cryptography.Pkcs` pin that
   patched it) is gone. The SMTP code needed one `using` for the new send API.
 - **Updated:** MudBlazor 9.14, OpenTelemetry 1.21, Microsoft.Extensions.Http.Resilience and ServiceDiscovery
-  10.11.1, Microsoft.NET.Test.Sdk 18.12, coverlet 10.1.1, xunit runner 3.1.5, ReportGenerator 5.6.1, and
+  10.11.1, Microsoft.NET.Test.Sdk 18.12, coverlet 10.1.1, xunit runner 4.0.1, ReportGenerator 5.6.1, and
   TypeScript 7.0 for the JavaScript type check.
 - **Scanned:** no known vulnerabilities in any NuGet package (including transitive ones) or npm package.
 - **Dependabot alerts and security updates** are now on. Weekly updates arrive as one grouped pull request per
@@ -28,6 +34,7 @@ Dependency updates and a leaner deploy. Nothing visitors see changes.
   since the same commit already passed the required CI check on `main`. The workflow no longer needs write
   access to the repository.
 - **CI** caches npm downloads.
+- **Merge styles:** pull requests can be merged with a merge commit, squash, or rebase (previously squash only).
 
 ## 1.0.0 (2026-11-29)
 

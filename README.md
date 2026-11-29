@@ -130,7 +130,7 @@ To add a page, create a component with an `@page` route, a `<Seo>` block, and a 
 
 ## Pull requests, releases, and deployment
 
-Changes reach `main` only through pull requests (squash merge), and `main` requires the **Build and test** check to pass.
+Changes reach `main` only through pull requests (merge commit, squash, or rebase), and `main` requires the **Build and test** check to pass.
 
 **CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, on GitHub-hosted runners:
 
@@ -178,7 +178,9 @@ The site uses [Semantic Versioning](https://semver.org/): a major version remove
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE).
+All rights reserved. The code is public so it can be read, but no part of it (code, text, images, or design) may be copied, modified, or reused without written permission. See [LICENSE](LICENSE).
+
+Release 1.0.0 was published under the GNU AGPL v3.0; this applies from 1.0.1 onward.
 
 ## Contact
 
