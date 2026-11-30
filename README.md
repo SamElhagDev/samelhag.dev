@@ -80,6 +80,7 @@ samelhag.dev/
 ├── .github/
 │   ├── workflows/ci.yml           Build, checks, tests, coverage (GitHub-hosted, every PR)
 │   ├── workflows/coverage-comment.yml  Posts coverage on PRs, while open and after merge
+│   ├── workflows/release-draft.yml  Drafts the release when a new version merges
 │   ├── workflows/deploy.yml       Package a release, deploy it to IIS, smoke test, rollback
 │   └── dependabot.yml             Weekly dependency update PRs (NuGet, npm, Actions)
 ├── CHANGELOG.md                   Release notes for each version
@@ -138,7 +139,7 @@ Changes reach `main` only through pull requests (merge commit, squash, or rebase
 2. Run the xUnit tests with coverage, and the solver validation
 3. Write the coverage summary to the run. On a pull request, `coverage-comment.yml` posts it as a comment, updated on every push, with the change against `main`. After the PR merges (merge commit, squash, or rebase) it adds a "Coverage after merge" comment for the commit that landed, compared with `main` before the merge
 
-**Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). Publishing a GitHub Release (tag `vX.Y.Z`) deploys it.
+**Releases** are numbered with [Semantic Versioning](#versions) and described in [CHANGELOG.md](CHANGELOG.md). When a release PR (new `<Version>` in `Directory.Build.props` and a matching `CHANGELOG.md` entry) merges, `.github/workflows/release-draft.yml` drafts the GitHub Release `vX.Y.Z` on the merged commit with that entry as its notes. A draft deploys nothing; publishing it (tag `vX.Y.Z`) deploys it.
 
 **Deploy** (`.github/workflows/deploy.yml`) runs for a published release, or by hand with an existing tag (to redeploy or roll back):
 
