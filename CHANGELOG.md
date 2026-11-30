@@ -4,6 +4,23 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.2 (2026-11-29)
+
+Release tooling only. Nothing visitors see changes.
+
+### Releases
+
+- **Drafted automatically:** when a release pull request merges, `release-draft.yml` drafts the GitHub
+  Release from `<Version>` in `Directory.Build.props` and this file's newest entry, on the merged commit.
+  Publishing the draft is still the step that deploys.
+
+### Coverage
+
+- **Coverage after merge:** pull requests now also get a coverage comment for the commit that landed on
+  `main`, for every merge style (merge commit, squash, or rebase), compared with `main` before the merge.
+- **Compared with main:** the coverage comment on an open pull request shows the change against the latest
+  coverage of `main`.
+
 ## 1.0.1 (2026-11-29)
 
 Dependency updates, a leaner deploy, and a new license. Nothing visitors see changes.
