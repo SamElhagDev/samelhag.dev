@@ -4,6 +4,25 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.3 (2026-11-29)
+
+Test coverage only. Nothing visitors see changes.
+
+### Tests
+
+- **Coverage up from 79.6% to 98.4% of lines** (branches from 73.1% to 90.8%), with 73 tests instead of 49.
+- **Contact form:** bUnit now renders the page and checks the client-side rules: required fields and the email
+  format, the decoy field (dropped, but shown as sent), the minimum fill time, the 30-second cooldown and the
+  limit of three messages per visit, a full site-wide window, a failed send, and the disabled button while
+  sending. Logging is checked too, so nothing the visitor typed reaches the logs.
+- **SMTP:** the sender refuses to authenticate or send over a server that doesn't offer STARTTLS, and fails
+  cleanly when the server can't be reached.
+- **Error page and icons:** the request ID shown on the error page (from the current trace or the request), and
+  decorative vs. titled icons.
+- **Service defaults:** `/health` and `/alive` answer in Development and stay unmapped in Production, and the
+  site starts with an OTLP exporter configured.
+- **Email service logs** are checked at each outcome (sent, rate limited) for the visitor's details.
+
 ## 1.0.2 (2026-11-29)
 
 Release tooling only. Nothing visitors see changes.
