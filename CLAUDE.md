@@ -7,7 +7,7 @@ published GitHub Release is deployed to IIS by `.github/workflows/deploy.yml`.
 
 ```bash
 dotnet build samelhag.dev.slnx
-dotnet test samelhag.dev.slnx              # xUnit: every page in memory (status, headers, nonce, HEAD), email rules, page list
+dotnet test samelhag.dev.slnx              # xUnit: every page in memory (status, headers, nonce, HEAD), email rules, page list; bUnit: the contact form
 node samelhag.dev.Tests/Simulation/validate.cjs         # solver vs. the reference numbers quoted on the site (~15 s)
 npm ci && npm run typecheck                # type-checks wwwroot/js (no build step; files are served as written)
 dotnet format --verify-no-changes          # formatting, as CI checks it

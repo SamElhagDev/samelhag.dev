@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using MimeKit;
@@ -8,9 +8,10 @@ using samelhag.dev.Services;
 
 namespace samelhag.dev.Tests;
 
-public class EmailServiceTests
+public sealed class EmailServiceTests : IDisposable
 {
     private readonly RecordingSender _sender = new();
+    private readonly RecordingLoggerProvider _logs = new();
 
     private static readonly EmailSettings Settings = new()
     {
@@ -23,7 +24,7 @@ public class EmailServiceTests
         Options.Create(Settings),
         new ContactRateLimiter(new FakeTimeProvider(), maxPerWindow),
         _sender,
-        NullLogger<EmailService>.Instance);
+        _logs.CreateLogger<EmailService>());
 
     private static ContactFormModel ValidModel() => new()
     {
@@ -91,6 +92,27 @@ public class EmailServiceTests
         var error = await Assert.ThrowsAsync<ValidationException>(() => CreateService().SendContactEmailAsync(model));
         Assert.DoesNotContain("secret-value", error.Message);
     }
+
+    [Fact]
+    public async Task Logs_each_outcome_without_anything_the_visitor_typed()
+    {
+        var service = CreateService(maxPerWindow: 1);
+
+        await service.SendContactEmailAsync(ValidModel());
+        await service.SendContactEmailAsync(ValidModel());
+
+        Assert.Collection(_logs.Entries,
+            sent => Assert.Equal(LogLevel.Information, sent.Level),
+            limited => Assert.Equal(LogLevel.Warning, limited.Level));
+        Assert.All(_logs.Entries, entry =>
+        {
+            Assert.DoesNotContain("ada@example.com", entry.Message);
+            Assert.DoesNotContain("Lovelace", entry.Message);
+            Assert.DoesNotContain("analytical", entry.Message);
+        });
+    }
+
+    public void Dispose() => _logs.Dispose();
 
     private sealed class RecordingSender : IMailSender
     {
