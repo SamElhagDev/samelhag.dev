@@ -65,10 +65,11 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 - **Versions** are SemVer, read for a website: major = a URL removed or renamed, or a redesign; minor = something
   visitors can see (a page, a project, a simulation feature); patch = fixes. Tests, CI, docs, and refactoring alone
   don't need a release.
-- **To release:** set `<Version>` in `Directory.Build.props` and add a `CHANGELOG.md` entry in the pull request, then
-  after it merges, publish a GitHub Release tagged `vX.Y.Z` on the merge commit with that entry as its notes.
-  Publishing is what deploys: `deploy.yml` builds the tag, passes it to the deploy job as a run artifact, and deploys
-  it. Releases carry only GitHub's source archives.
+- **To release:** set `<Version>` in `Directory.Build.props` and add a `CHANGELOG.md` entry in the pull request;
+  the newest entry must be that version. When it merges, `release-draft.yml` drafts the GitHub Release `vX.Y.Z` on
+  the merged commit with that entry as its notes; editing the entry on `main` refreshes the draft. Review and
+  publish the draft from the Releases page. Publishing is what deploys: `deploy.yml` builds the tag, passes it
+  to the deploy job as a run artifact, and deploys it. Releases carry only GitHub's source archives.
 - **Workflow security** (the repository is public and the deploy runner is the production server):
   - Pull request workflows run on GitHub-hosted runners only. Never give a `pull_request` job `runs-on: self-hosted`,
     and never use `pull_request_target`.

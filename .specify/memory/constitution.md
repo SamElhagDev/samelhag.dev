@@ -177,7 +177,7 @@ Every change MUST reach `main` through a pull request that passes the CI quality
 build with analyzer warnings treated as errors, `dotnet format --verify-no-changes`, the JavaScript
 type check (`npm run typecheck`), the xUnit tests (with coverage reported on the pull request), and
 the solver validation. Deploys happen only by publishing a versioned GitHub Release (SemVer, with
-its notes in `CHANGELOG.md`). Pull request code MUST NOT run on the self-hosted deploy runner:
+its notes in `CHANGELOG.md`), which `release-draft.yml` drafts when the version merges but never publishes. Pull request code MUST NOT run on the self-hosted deploy runner:
 pull request workflows run on GitHub-hosted runners with the `pull_request` trigger, and
 `pull_request_target` MUST NOT be used. The codebase MUST remain
 buildable and runnable from a clean clone with a single command:
