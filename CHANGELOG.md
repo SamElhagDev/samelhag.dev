@@ -4,6 +4,16 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.4 (2026-12-20)
+
+Dependency fix only. Nothing visitors see changes.
+
+### Security
+
+- **Microsoft.Extensions.Validation pinned to 10.0.16** in the test project. bunit brought in 10.0.13, which has a
+  high severity advisory ([GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53)) and made
+  restore fail, since warnings are errors.
+
 ## 1.0.3 (2026-11-29)
 
 Test coverage only. Nothing visitors see changes.
