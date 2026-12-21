@@ -4,6 +4,19 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.5 (2026-12-21)
+
+Dependency updates only. Nothing visitors see changes.
+
+### Dependencies
+
+- **Web app:** MailKit 5.0.0 to 5.1.1, MudBlazor 9.14.0 to 9.16.0.
+- **Telemetry:** OpenTelemetry packages 1.21.0 to 1.22.0.
+- **Aspire AppHost:** MessagePack 3.1.12 to 4.1.1. The AppHost builds and the dashboard starts with it.
+- **Tests:** Microsoft.AspNetCore.Mvc.Testing 10.0.16, Microsoft.Extensions.TimeProvider.Testing 11.1.0,
+  Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2.
+- **Tooling:** ReportGenerator 5.6.3, and actions/setup-node 7.2.0 in CI.
+
 ## 1.0.4 (2026-12-20)
 
 Dependency fix only. Nothing visitors see changes.
