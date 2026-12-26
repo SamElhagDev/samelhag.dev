@@ -11,7 +11,7 @@ public static class SiteInfo
     public const string Name = "Sam Elhag";
     public const string Alias = "Sam.E";
     public const string Role = "Mechanical & Software Engineer";
-    public const string Tagline = "Mechanical engineer by degree, software developer by trade.";
+    public const string Tagline = "Software Engineer";
 
     /// <summary>Canonical production origin, used for canonical and Open Graph URLs.</summary>
     public const string BaseUrl = "https://samelhag.dev";

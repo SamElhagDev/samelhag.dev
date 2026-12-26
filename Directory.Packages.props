@@ -22,6 +22,8 @@
   <ItemGroup Label="Aspire AppHost">
     <!-- Transitive via Aspire.Hosting; pinned for the MessagePack security advisory. -->
     <PackageVersion Include="MessagePack" Version="4.1.1" />
+    <!-- Transitive via Aspire.Hosting; pinned for the GHSA-r5w3-c3gf-w53h advisory. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">
