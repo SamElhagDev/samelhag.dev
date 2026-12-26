@@ -4,6 +4,20 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 1.0.6 (2026-12-26)
+
+A new tagline and a dependency fix.
+
+### Changed
+
+- **Tagline** is now "Software Engineer".
+
+### Security
+
+- **YamlDotNet pinned to 18.1.2** in the AppHost. Aspire brought in 18.1.0, which has a high severity advisory
+  ([GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)) and made restore fail, since
+  warnings are errors. The AppHost only runs locally, so the live site was not affected.
+
 ## 1.0.5 (2026-12-21)
 
 Dependency updates only. Nothing visitors see changes.
