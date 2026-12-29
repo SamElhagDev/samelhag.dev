@@ -22,6 +22,7 @@ A redesign that brings the site in line with [bytecraft.us](https://bytecraft.us
 ### Fixed
 
 - Links in running text are copper and underlined again; MudBlazor's styles had been overriding them.
+- The footer says all rights reserved, matching `LICENSE` since 1.0.1, instead of AGPL-3.0.
 - The simulation's sliders line up with each other, and the About page lines up with the other pages.
 
 ### Security
