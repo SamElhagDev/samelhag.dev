@@ -1,5 +1,5 @@
 // Site-wide behaviour for statically rendered pages: skip link, mobile drawer, focus after
-// navigation, and per-page setup (simulation, KaTeX) on first load and after every enhanced
+// navigation, and per-page setup (simulation, KaTeX, counters) on first load and after every enhanced
 // navigation. Only the contact form runs as an interactive Blazor component.
 (function () {
     'use strict';
@@ -136,10 +136,10 @@
     // ── KaTeX, fetched on first use ──
     // Only the two simulation pages typeset math, so KaTeX (~300 KB with fonts) loads when a page
     // needs it instead of blocking every page's <head>.
-    var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/';
-    var KATEX_CSS = { file: 'katex.min.css', integrity: 'sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV' };
-    var KATEX_JS = { file: 'katex.min.js', integrity: 'sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8' };
-    var AUTO_RENDER_JS = { file: 'contrib/auto-render.min.js', integrity: 'sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05' };
+    var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/';
+    var KATEX_CSS = { file: 'katex.min.css', integrity: 'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG' };
+    var KATEX_JS = { file: 'katex.min.js', integrity: 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE' };
+    var AUTO_RENDER_JS = { file: 'contrib/auto-render.min.js', integrity: 'sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz' };
 
     var katexReady = null;
 
@@ -189,8 +189,41 @@
             .then(markRendered);
     }
 
+    // ── Figures that count up ──
+    // [data-count] numbers run up from zero the first time they scroll into view, as on bytecraft.us.
+    // The server renders the final number, so nothing is lost without this or with reduced motion.
+    var COUNT_MS = 1100;
+    var countObserver = 'IntersectionObserver' in window
+        ? new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                countObserver.unobserve(entry.target);
+                countUp(entry.target);
+            });
+        }, { threshold: 0.6 })
+        : null;
+
+    /** @param {Element} el */
+    function countUp(el) {
+        var target = parseInt(el.getAttribute('data-count') || '0', 10);
+        var start = null;
+        requestAnimationFrame(function frame(now) {
+            if (start === null) start = now;
+            var t = Math.min((now - start) / COUNT_MS, 1);
+            el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
+            if (t < 1) requestAnimationFrame(frame);
+        });
+    }
+
+    function watchCounters() {
+        if (!countObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        countObserver.disconnect(); // forget counters from the page just left
+        document.querySelectorAll('[data-count]').forEach(function (el) { countObserver.observe(el); });
+    }
+
     // ── Per-page setup ──
     function setUpPage() {
+        watchCounters();
         if (document.querySelector('.math-formula')) renderMath();
         // HeatSimulation.init is idempotent for the same canvas and stops itself when the canvas leaves the page.
         if (document.getElementById('simulationCanvas') && window.HeatSimulation) window.HeatSimulation.init();

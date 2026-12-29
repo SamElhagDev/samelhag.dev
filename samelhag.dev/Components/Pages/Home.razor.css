@@ -1,22 +1,18 @@
 .hero {
-    padding-block: clamp(4rem, 2.5rem + 7vw, 8rem) clamp(3rem, 2rem + 4vw, 5rem);
+    padding-block: clamp(3rem, 1.5rem + 6vw, 6rem);
 }
 
 .hero__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    display: grid;
+    gap: var(--space-7);
 }
 
-.hero__role {
-    margin-top: var(--space-3);
-    color: var(--bc-text-secondary);
-    font-size: clamp(1.15rem, 0.95rem + 0.9vw, 1.5rem);
-    font-weight: 500;
-    line-height: 1.35;
+.hero__title {
+    margin-top: var(--space-4);
 }
 
 .hero__lead {
+    max-width: 34rem;
     margin-top: var(--space-5);
 }
 
@@ -24,23 +20,61 @@
     margin-top: var(--space-6);
 }
 
+/* Cream sheet over the maze */
+.hero__sheet {
+    align-self: end;
+    padding: clamp(0.75rem, 0.25rem + 2.2vw, 2rem);
+}
+
+@media (min-width: 960px) {
+    /* Fills the first screen on a laptop, with the copy and the sheet both resting on its lower edge. */
+    .hero {
+        display: grid;
+        align-items: end;
+        min-height: min(46rem, calc(100svh - var(--header-h)));
+    }
+
+    .hero__inner {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+}
+
 /* ── Tools, each with what it was used for ── */
 .uses {
-    display: grid;
-    max-width: 52rem;
+    margin-top: clamp(2rem, 1rem + 3vw, 3.5rem);
     border-top: 1px solid var(--bc-border);
 }
 
 .uses__row {
+    position: relative;
     display: grid;
     gap: var(--space-1);
-    padding-block: var(--space-3);
+    padding-block: var(--space-5);
     border-bottom: 1px solid var(--bc-border);
+}
+
+/* Copper hairline that runs along the row's lower edge on hover */
+.uses__row::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: var(--bc-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 400ms var(--ease-out);
+}
+
+.uses__row:hover::after {
+    transform: none;
 }
 
 .uses dt {
     color: var(--bc-text-primary);
-    font-weight: 600;
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: var(--tracking-tight);
 }
 
 .uses dd {
@@ -48,14 +82,15 @@
 }
 
 .uses__also {
-    max-width: 52rem;
-    margin-top: var(--space-4);
+    max-width: 62ch;
+    margin-top: var(--space-5);
     font-size: var(--text-sm);
 }
 
 @media (min-width: 720px) {
     .uses__row {
-        grid-template-columns: 14rem 1fr;
-        gap: var(--space-5);
+        grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+        align-items: baseline;
+        gap: var(--space-6);
     }
 }

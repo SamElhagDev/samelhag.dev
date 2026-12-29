@@ -17,33 +17,8 @@
     margin-top: var(--space-5);
 }
 
-.contact-details {
-    display: grid;
-    gap: var(--space-4);
-}
-
-.contact-details li {
-    display: grid;
-    gap: 0.15rem;
-}
-
-.contact-details__label {
-    color: var(--bc-text-muted);
-    font-size: var(--text-sm);
-}
-
-.contact-details a,
-.contact-details__value {
-    color: var(--bc-text-primary);
-    overflow-wrap: anywhere;
-}
-
-.contact-details a {
-    text-decoration-color: var(--bc-border-strong);
-}
-
-.contact-details a:hover {
-    color: var(--bc-accent-light);
+.contact-aside {
+    padding: clamp(0.875rem, 0.75rem + 0.6vw, 1.125rem);
 }
 
 /* Honeypot. Moved off-screen rather than display:none, because the simpler bots skip fields that

@@ -35,7 +35,9 @@ public class EmailService(
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
         message.To.Add(MailboxAddress.Parse(_settings.RecipientEmail));
-        message.ReplyTo.Add(MailboxAddress.Parse(model.Email));
+        // The address alone. Parse also accepts "Name <address>", and a display name there can carry
+        // encoded line breaks into the header.
+        message.ReplyTo.Add(new MailboxAddress(null, MailboxAddress.Parse(model.Email).Address));
         message.Subject = $"Contact Form: {model.Subject}";
 
         message.Body = new TextPart("plain")

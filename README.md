@@ -49,7 +49,7 @@ The simulation page also lists what the model simplifies: inviscid flow, an effe
 | Runtime | .NET 10, Blazor Web App (static SSR, Interactive Server for the contact form) |
 | Components | MudBlazor 9.14 (theme provider, form inputs, snackbars) |
 | Client | Vanilla JavaScript and the Canvas 2D API |
-| Math | KaTeX 0.16.9, loaded only on the two pages that need it |
+| Math | KaTeX 0.19.1, loaded only on the two pages that need it |
 | Email | MailKit 5.0 (MimeKit.Core, no BouncyCastle) |
 | Local orchestration | Aspire 13.6 AppHost with OpenTelemetry, health checks, and service discovery |
 | Tests | xUnit, with the whole site run in memory (WebApplicationFactory) and coverage (coverlet, ReportGenerator); Node for the solver validation; TypeScript to type-check the JavaScript |

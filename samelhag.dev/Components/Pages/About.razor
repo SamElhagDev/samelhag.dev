@@ -1,13 +1,14 @@
 @page "/about"
+@inject TimeProvider Time
 @using System.Globalization
 @using System.Net
 @using System.Text
 
 <Seo Title="About"
-     Description="Sam Elhag is a software developer in Pittsburgh with a B.S. in mechanical engineering and six years of full-stack .NET, SQL Server, and Power BI work."
+     Description="@($"Sam Elhag is a software developer in Pittsburgh with a B.S. in mechanical engineering and {Tenure.InWords(Time)} years of full-stack .NET, SQL Server, and Power BI work.")"
      Path="/about" />
 
-<div class="container container--wide">
+<div class="container">
     <div class="about-head">
         <PageHeader Title="About" />
         @* A link rather than a button, so the page stays static and each view has its own URL. *@
@@ -26,11 +27,11 @@
     @if (!ShowModel)
     {
         <div class="about-words">
-            <section aria-labelledby="work-title">
-                <h2 id="work-title" class="about-words__title">Work</h2>
+            <section class="about-words__row" aria-labelledby="work-title">
+                <h2 id="work-title" class="section-title">Work</h2>
                 <div class="prose">
                     <p>
-                        I'm a software developer in Pittsburgh. For the last six years I've mostly built full-stack .NET web
+                        I'm a software developer in Pittsburgh. For the last @Tenure.InWords(Time) years I've mostly built full-stack .NET web
                         applications, the SQL Server databases behind them, and Power BI reports on top of those.
                         When something breaks, I'd rather find the cause in the data than guess at the code.
                         I automate builds and deployments with GitHub Actions wherever I can, including for this site.
@@ -38,8 +39,8 @@
                 </div>
             </section>
 
-            <section aria-labelledby="engineering-title">
-                <h2 id="engineering-title" class="about-words__title">Engineering</h2>
+            <section class="about-words__row" aria-labelledby="engineering-title">
+                <h2 id="engineering-title" class="section-title">Engineering</h2>
                 <div class="prose">
                     <p>
                         My degree is a B.S. in mechanical engineering. The parts that stuck with me are thermodynamics,
@@ -50,8 +51,8 @@
                 </div>
             </section>
 
-            <section aria-labelledby="outside-title">
-                <h2 id="outside-title" class="about-words__title">Outside work</h2>
+            <section class="about-words__row" aria-labelledby="outside-title">
+                <h2 id="outside-title" class="section-title">Outside work</h2>
                 <div class="prose">
                     <p>
                         I keep building at home: three Python Discord bots and the home lab that runs them and this site. They're all on the <a href="/projects">projects page</a>.
@@ -122,11 +123,13 @@
     /// <param name="Tone">Suffix of the .syn-iface--* colour class.</param>
     private sealed record Facet(string Name, string Tone, Member[] Members);
 
-    private static readonly Facet[] Facets =
+    private Facet[] Facets { get; set; } = [];
+
+    protected override void OnInitialized() => Facets =
     [
         new("IDeveloper", "d",
         [
-            new("int", "YearsProfessional", 6),
+            new("int", "YearsProfessional", Tenure.Years(Time)),
             new("string[]", "Daily", new[] { "C#", "T-SQL", "TypeScript", "Python" }),
             new("string[]", "Frameworks", new[] { ".NET", "Blazor", "ASP.NET", "Angular" }),
             new("string[]", "AlsoWrites", new[] { "Rust", "F#" }),
@@ -204,7 +207,7 @@
         new(Span("syn-comment", "// Core properties") + "\n" +
             string.Join("\n", CoreProperties.Select(m => $"{Span("syn-kw", $"public {m.Type}")} {Span("syn-prop", m.Name)} => {Literal(m.Value)};")));
 
-    private static MarkupString ClassDeclaration() =>
+    private MarkupString ClassDeclaration() =>
         new($"{Span("syn-kw", "public class")} {Span("syn-tp", "SamE")} : " +
             string.Join(", ", Facets.Select(f => Span($"syn-iface--{f.Tone}", f.Name))));
 }

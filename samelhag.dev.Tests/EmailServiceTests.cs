@@ -50,6 +50,22 @@ public sealed class EmailServiceTests : IDisposable
         Assert.Contains("About the analytical one.", message.TextBody);
     }
 
+    // A display name can carry encoded line breaks past the address check, so only the address is used.
+    [Theory]
+    [InlineData("Ada <ada@example.com>")]
+    [InlineData("=?utf-8?q?Ada=0D=0ABcc=3A_someone?= <ada@example.com>")]
+    public async Task Reply_to_keeps_only_the_address(string email)
+    {
+        var model = ValidModel();
+        model.Email = email;
+
+        await CreateService().SendContactEmailAsync(model);
+
+        var replyTo = Assert.Single(Assert.Single(_sender.Sent).ReplyTo.Mailboxes);
+        Assert.Equal("ada@example.com", replyTo.Address);
+        Assert.True(string.IsNullOrEmpty(replyTo.Name), "The display name should be dropped.");
+    }
+
     [Theory]
     [InlineData(nameof(ContactFormModel.Email), "not-an-address")]
     [InlineData(nameof(ContactFormModel.FirstName), "")]

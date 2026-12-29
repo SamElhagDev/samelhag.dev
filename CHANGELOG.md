@@ -4,6 +4,40 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 2.0.0 (2026-12-29)
+
+A redesign that brings the site in line with [bytecraft.us](https://bytecraft.us), and security updates. No URL changes.
+
+### Design
+
+- **Color:** the accent is now the bright copper that bytecraft.us and this site's own share image use, and cream
+  panels join the dark surfaces.
+- **Layout:** a compact floating header with a reading-progress line, section labels in a column beside their content,
+  hairline rules, square corners, and lighter, larger headings.
+- **At a glance:** the home page opens with a short summary card, and the contact page lists its links the same way.
+- **Background:** the same maze and motion, with square nodes and a fine grain behind it.
+- **Years of experience** are counted from a start date, so the figure stays current on the home and About pages. On
+  the home page it counts up when it comes into view.
+
+### Fixed
+
+- Links in running text are copper and underlined again; MudBlazor's styles had been overriding them.
+- The simulation's sliders line up with each other, and the About page lines up with the other pages.
+
+### Security
+
+- **KaTeX 0.16.9 to 0.19.1.** The old version, loaded from a CDN on the two pages with formulas, has six published
+  advisories, the latest [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7). The formulas are
+  all written into the pages, so visitors could not supply one.
+- **MailKit 5.1.1 to 5.2.1**, with MimeKit.Core 5.2.1. Among other fixes, a mail server can no longer pass a login
+  without proving its identity.
+- **Contact form:** only the address itself goes into the Reply-To header. A display name typed into the email field
+  could carry encoded line breaks past validation.
+
+### Dependencies
+
+- MudBlazor 9.17.0, MessagePack 4.1.2 (AppHost), bunit 2.16.3, ReportGenerator 5.6.4, and TypeScript 7.1.2.
+
 ## 1.0.6 (2026-12-26)
 
 A new tagline and a dependency fix.
