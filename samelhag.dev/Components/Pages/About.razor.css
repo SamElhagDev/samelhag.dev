@@ -12,15 +12,22 @@
 }
 
 /* ── Words view ── */
-.about-words {
+.about-words__row {
     display: grid;
-    gap: var(--space-7);
-    max-width: 68ch;
+    gap: var(--space-4) var(--space-6);
+    padding-block: clamp(2rem, 1rem + 3vw, 3.5rem);
+    border-top: 1px solid var(--bc-border);
 }
 
-.about-words__title {
-    margin-bottom: var(--space-3);
-    font-size: var(--text-xl);
+@media (min-width: 900px) {
+    .about-words__row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    /* First line of the text sits level with the title */
+    .about-words__row .prose {
+        padding-top: 0.45rem;
+    }
 }
 
 /* ── Model view ── */
@@ -52,7 +59,7 @@
     margin-bottom: var(--space-3);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0;
 }
 
@@ -60,7 +67,7 @@
     margin: 0;
     padding: var(--space-3);
     overflow-x: auto;
-    border-radius: var(--bc-radius-sm);
+    border-radius: var(--bc-radius);
     background: var(--bc-bg-inset);
     color: var(--bc-text-body);
     font-size: 0.78rem;
@@ -96,16 +103,16 @@
 
 /* Syntax colours (copper IDE theme). The code arrives as MarkupString, which carries no
    CSS-isolation attribute, so these reach it through ::deep. */
-.about-panel ::deep .syn-kw      { color: #e0925a; }
-.about-panel ::deep .syn-tp      { color: #c8743c; }
+.about-panel ::deep .syn-kw      { color: #fb923c; }
+.about-panel ::deep .syn-tp      { color: #f97316; }
 .about-panel ::deep .syn-prop    { color: #f5ede0; }
 .about-panel ::deep .syn-str     { color: #a89070; }
-.about-panel ::deep .syn-num     { color: #d4a574; }
+.about-panel ::deep .syn-num     { color: #fdba74; }
 .about-panel ::deep .syn-comment { color: #8a765f; } /* 4.6:1 on the code well */
 .about-panel ::deep .syn-iface--d,
-.about-panel ::deep .syn-iface--g { color: #e0925a; }
+.about-panel ::deep .syn-iface--g { color: #fb923c; }
 .about-panel ::deep .syn-iface--a,
-.about-panel ::deep .syn-iface--m { color: #d9844a; }
+.about-panel ::deep .syn-iface--m { color: #f58a3c; }
 .about-panel ::deep .syn-iface--e,
 .about-panel ::deep .syn-iface--p { color: #a89070; }
 

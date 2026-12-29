@@ -36,9 +36,9 @@ function initMazeBackground() {
   var CELL = 50;
 
   // From the CSS tokens (window.siteTheme, in site-interop.js), plus four in-between shades of copper.
+  // The page colour and its grain are the canvas element's own CSS background (.maze-bg in app.css).
   var theme = window.siteTheme;
   var palette = {
-    bg: theme.color('--bc-bg-deep'),
     mazeLine: theme.rgba('--bc-accent', 0.06),
     mazeNode: theme.rgba('--bc-accent', 0.07),
     particle: [
@@ -168,6 +168,9 @@ function initMazeBackground() {
     }
   }
 
+  // Nodes and moving heads are small squares, the shape of the markers elsewhere on the site.
+  function fillSquare(x, y, half) { ctx.fillRect(x - half, y - half, half * 2, half * 2); }
+
   function drawMaze() {
     if (!maze) return;
     ctx.lineWidth = 0.8;
@@ -184,7 +187,7 @@ function initMazeBackground() {
         var conns = (adj[nodeKey(r,c)] || []).length;
         if (conns >= 2) {
           ctx.fillStyle = palette.mazeNode;
-          ctx.beginPath(); ctx.arc(c * CELL, r * CELL, 2, 0, Math.PI * 2); ctx.fill();
+          fillSquare(c * CELL, r * CELL, 2);
         }
       }
     }
@@ -258,7 +261,7 @@ function initMazeBackground() {
   function renderParticle(p) {
     var fadeIn = Math.min(1, p.life / 30);
     var fadeOut = Math.min(1, (p.maxLife - p.life) / 60);
-    var alpha = fadeIn * fadeOut;
+    var alpha = fadeIn * fadeOut * 0.65;   // the copper is bright, so hold it back behind the text
     if (p.trail.length > 2) {
       for (var i = 1; i < p.trail.length; i++) {
         var t = i / p.trail.length;
@@ -268,7 +271,7 @@ function initMazeBackground() {
       }
     }
     ctx.globalAlpha = alpha * 0.95;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill();
+    ctx.fillStyle = p.color; fillSquare(p.x, p.y, p.size);
     ctx.globalAlpha = alpha * 0.04;
     var grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.glowSize);
     grad.addColorStop(0, p.color); grad.addColorStop(1, 'transparent');
@@ -310,8 +313,7 @@ function initMazeBackground() {
     var hs = Math.min(Math.floor(head), tot - 1), ht = head - hs;
     var a = p.segments[hs], b = p.segments[Math.min(hs+1, p.segments.length-1)];
     ctx.globalAlpha = p.alpha * 1.5;
-    ctx.beginPath(); ctx.arc(a.x + (b.x-a.x)*ht, a.y + (b.y-a.y)*ht, 2, 0, Math.PI*2);
-    ctx.fillStyle = p.color; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = p.color; fillSquare(a.x + (b.x-a.x)*ht, a.y + (b.y-a.y)*ht, 2); ctx.globalAlpha = 1;
   }
 
   doResize(true); // Force initial resize
@@ -362,7 +364,6 @@ function initMazeBackground() {
 
     time += 0.011;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = palette.bg; ctx.fillRect(0, 0, W, H);
 
     drawGlows(); drawMaze();
     for (var i = 0; i < pulses.length; i++) { tickPulse(pulses[i]); renderPulse(pulses[i]); }

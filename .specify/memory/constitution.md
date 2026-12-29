@@ -70,7 +70,7 @@ visitors to learn about and contact him.
 
 | File | Purpose |
 |---|---|
-| `wwwroot/js/site-interop.js` | Skip link, mobile drawer, focus after navigation, per-page setup (simulation, KaTeX), theme tokens for canvas code |
+| `wwwroot/js/site-interop.js` | Skip link, mobile drawer, focus after navigation, per-page setup (simulation, KaTeX, count-up figures), theme tokens for canvas code |
 | `wwwroot/js/heat-physics.js` | NACA 0012 solver: panel-method flow and finite-difference heat transfer; no DOM, shared with Node validation |
 | `wwwroot/js/heatSimulation.js` | Canvas rendering, controls, and statistics for the solver |
 | `wwwroot/js/maze-background.js` | Decorative animated canvas background |

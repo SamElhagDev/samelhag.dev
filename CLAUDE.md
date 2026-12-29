@@ -23,7 +23,8 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   MudBlazor popover and snackbar providers. Don't add a global render mode back.
 - **Client behaviour lives in `wwwroot/js`**:
   - `site-interop.js`: skip link, mobile drawer, focus on the new page's `h1` after navigation, and per-page setup on
-    first load and on Blazor's `enhancedload` (starts the simulation, typesets KaTeX).
+    first load and on Blazor's `enhancedload` (starts the simulation, typesets KaTeX, counts up
+    `[data-count]` figures).
   - `heat-physics.js`: the solver alone (panel-method flow + finite-difference heat), no DOM. The browser gets it as
     `window.HeatPhysics`; Node `require`s it, which is how `samelhag.dev.Tests/Simulation/validate.cjs` runs it.
   - `heatSimulation.js`: drawing, controls, and statistics for the solver. Binds to element ids in
@@ -34,13 +35,16 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   - Shared globals are typed in `types/site-globals.d.ts` for the type check.
 - **Content is code**: every public page is listed once in `Data/SitePages.cs` (it drives the menu, the command palette,
   and `/sitemap.xml`, and a test fails if a routable page is missing from it). Identity and links are in `Data/SiteInfo.cs`,
-  projects in `Data/Projects.cs`, copy in the `.razor` files.
+  projects in `Data/Projects.cs`, copy in the `.razor` files. Years of experience come from the start date in
+  `Data/Tenure.cs`; never write the number into copy.
 - **Program.cs stays a list of steps**: security headers are in `Hosting/SecurityHeaders.cs`, HEAD support in
   `Hosting/HeadRequests.cs`, the email pipeline in `Services/ContactFormServices.cs`.
 - **Build settings are shared**: `Directory.Build.props` (analyzers, warnings as errors) and `Directory.Packages.props`
   (every NuGet version). Add a package version there, not in a .csproj.
 - **Theme in two places**: CSS custom properties in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs`
   (for MudBlazor). Change both together. Copper text uses `--bc-accent-light`; `--bc-accent-deep` is too dark for text.
+  The palette is shared with bytecraft.us. `.paper` is the cream surface: it re-points the text, rule, and accent tokens, so
+  use tokens inside it, never fixed colours.
 
 ## Rules
 

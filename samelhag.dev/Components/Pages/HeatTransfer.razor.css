@@ -17,7 +17,7 @@
 .sim-frame {
     overflow: hidden;
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-lg);
+    border-radius: var(--bc-radius);
     background: #000;
 }
 
@@ -59,6 +59,7 @@
 
 .control {
     display: grid;
+    align-content: start;   /* keeps the sliders level when only some have a hint */
     gap: var(--space-2);
 }
 
@@ -134,7 +135,7 @@
     width: 1.75rem;
     height: 1.75rem;
     border: 1px solid var(--bc-accent-border);
-    border-radius: var(--bc-radius-sm);
+    border-radius: var(--bc-radius);
     background: var(--bc-accent-dim);
     color: var(--bc-accent-light);
     font-family: var(--font-mono);

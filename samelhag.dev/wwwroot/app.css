@@ -1,7 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Copper & Black design system
-   Dark-only, flat "IDE / terminal" language (specs/007-ide-theme): solid
-   panels, hairline borders, one flat copper accent, monospace labels.
+   Shares its palette and layout language with bytecraft.us: near-black and
+   cream, one bright copper accent, 2px corners, hairline rules, monospace
+   labels. This site's own parts are the IBM Plex type, the bracketed name,
+   and the animated maze.
 
    1 Tokens · 2 Base · 3 Layout · 4 Typography · 5 Components ·
    6 Site chrome · 7 Shared page pieces · 8 Command palette · 9 Blazor
@@ -24,19 +26,33 @@
     --bc-border-strong: #463c31;
 
     /* Text: every readable tier meets WCAG AA (4.5:1) on --bc-bg-surface */
-    --bc-text-primary:   #f5ede0;   /* headings, emphasis   17:1  */
+    --bc-text-primary:   #f5ede0;   /* headings, emphasis   15:1  */
     --bc-text-body:      #cdbfac;   /* running text         9.7:1 */
-    --bc-text-secondary: #a89070;   /* labels, tags         6.4:1 */
-    --bc-text-muted:     #9a866e;   /* captions, hints      5.0:1 */
+    --bc-text-secondary: #a89070;   /* labels, tags         5.7:1 */
+    --bc-text-muted:     #978b7d;   /* captions, hints      5.3:1 */
     --bc-text-faint:     #6e5a48;   /* decoration only, never text that must be read */
 
     /* Copper accent: flat fills and hairlines, never gradients or glow */
-    --bc-accent:        #c8743c;    /* fills and hairlines; 5.0:1 on surface */
-    --bc-accent-light:  #e0925a;    /* copper text and links 7.0:1 on surface */
-    --bc-accent-deep:   #a95b2a;    /* decoration only (3.5:1), never text */
-    --bc-on-accent:     #0e0c0a;    /* text on copper fills  5.6:1 */
-    --bc-accent-dim:    rgba(200, 116, 60, 0.10);
-    --bc-accent-border: rgba(200, 116, 60, 0.28);
+    --bc-accent:        #f97316;    /* fills and hairlines; 6.2:1 on surface */
+    --bc-accent-light:  #fb923c;    /* copper text and links 7.7:1 on surface */
+    --bc-accent-deep:   #ea580c;    /* decoration only (4.6:1 on elevated), never text */
+    --bc-accent-ink:    #9a3412;    /* copper text on cream  6.3:1 */
+    --bc-on-accent:     #1a120b;    /* text on copper fills  6.6:1 */
+    --bc-accent-dim:    rgba(249, 115, 22, 0.10);
+    --bc-accent-border: rgba(249, 115, 22, 0.28);
+
+    /* Cream surface (.paper): the primary text colour used as a background */
+    --bc-paper: #f5ede0;
+    --bc-ink:   #131110;
+
+    /* Roles that .paper re-points, so the same component works on either surface */
+    --bc-surface:     var(--bc-bg-surface);
+    --bc-accent-text: var(--bc-accent-light);
+    --bc-rule-strong: rgba(245, 237, 224, 0.32);
+
+    /* Surface textures: sparse noise specks and a fine diagonal hatch, no image requests */
+    --bc-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.5' intercept='-0.29'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --bc-hatch-dark: repeating-linear-gradient(135deg, rgba(19, 17, 16, 0.06) 0 1px, transparent 1px 9px);
 
     /* Type */
     /* One family: IBM Plex Sans for text and headings, IBM Plex Mono for code and labels */
@@ -51,12 +67,12 @@
     --text-lg:      clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
     --text-xl:      clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
     --text-2xl:     clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
-    --text-3xl:     clamp(2.1rem, 1.6rem + 2.2vw, 3.25rem);
-    --text-display: clamp(2.75rem, 1.8rem + 3.6vw, 4.5rem);
+    --text-3xl:     clamp(2.4rem, 1.6rem + 3vw, 4rem);
+    --text-display: clamp(3.25rem, 1.8rem + 6vw, 6.5rem);
 
     --tracking-tight:   -0.015em;
-    --tracking-display: -0.025em;
-    --tracking-label:    0.08em;
+    --tracking-display: -0.04em;
+    --tracking-label:    0.1em;
 
     /* Space: 4px base */
     --space-1: 0.25rem;
@@ -68,20 +84,19 @@
     --space-7: 3rem;
     --space-8: 4rem;
     --space-9: 6rem;
-    --section-y: clamp(3.5rem, 2rem + 5vw, 6.5rem);
+    --section-y: clamp(4rem, 2.5rem + 5vw, 7.5rem);
 
     /* Layout */
     --container:        72rem;
     --container-wide:   86rem;
     --container-narrow: 46rem;
     --gutter:           clamp(1rem, 0.5rem + 2.5vw, 2rem);
-    --header-h:         64px;   /* keep in sync with SiteTheme.LayoutProperties.AppbarHeight */
+    --header-h:         80px;   /* the floating bar plus its margins; keep in sync with SiteTheme.LayoutProperties.AppbarHeight */
+    --header-bar:       60rem;
 
     /* Shape & motion */
-    --bc-radius-sm: 4px;
-    --bc-radius:    6px;
-    --bc-radius-lg: 8px;
-    --bc-radius-xl: 10px;
+    --bc-radius:    2px;
+    --bc-radius-lg: 4px;   /* floating layers: header bar, palette */
     --ease-out:     cubic-bezier(0.2, 0.8, 0.2, 1);
     --dur:          180ms;
     --shadow-overlay: 0 24px 70px rgba(0, 0, 0, 0.55);   /* floating layers only */
@@ -116,7 +131,7 @@ h1, h2, h3, h4, h5, h6 {
     margin: 0;
     color: var(--bc-text-primary);
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
     letter-spacing: var(--tracking-tight);
     text-wrap: balance;
@@ -126,19 +141,21 @@ p, figure, blockquote, dl, dd { margin: 0; }
 p { text-wrap: pretty; }
 ul[class], ol[class] { margin: 0; padding: 0; list-style: none; }
 
-:where(a) {
+/* Plain element specificity: enough to beat MudBlazor's own a { }, low enough for any class to win. */
+a {
     color: var(--bc-accent-light);
+    text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
 }
-:where(a:hover) { color: var(--bc-text-primary); }
+a:where(:hover) { color: var(--bc-text-primary); }
 
 img, picture, video, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 code, kbd, pre, samp { font-family: var(--font-mono); }
 table { border-collapse: collapse; }
 
-::selection { background: rgba(200, 116, 60, 0.35); color: var(--bc-text-primary); }
+::selection { background: rgba(249, 115, 22, 0.35); color: var(--bc-text-primary); }
 
 :where(a, button, summary, [tabindex], input[type="range"]):focus-visible {
     outline: 2px solid var(--bc-accent-light);
@@ -180,7 +197,7 @@ h1:focus, main:focus { outline: none; }
 .container--narrow { max-width: calc(var(--container-narrow) + 2 * var(--gutter)); }
 
 .section { padding-block: var(--section-y); }
-.section--flush-top { padding-top: 0; }
+.section--ruled { border-top: 1px solid var(--bc-border); }
 
 .stack   { display: flex; flex-direction: column; gap: var(--stack-gap, var(--space-4)); }
 .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cluster-gap, var(--space-3)); }
@@ -197,18 +214,24 @@ h1:focus, main:focus { outline: none; }
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    color: var(--bc-accent-light);
+    color: var(--bc-text-secondary);
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
-    font-weight: 500;
+    font-weight: 400;
     letter-spacing: var(--tracking-label);
     line-height: 1.4;
     text-transform: uppercase;
 }
+.eyebrow::before {
+    content: "";
+    width: 20px;
+    height: 1px;
+    background: var(--bc-accent);
+}
 
 .display       { font-size: var(--text-display); line-height: 1.02; letter-spacing: var(--tracking-display); }
 .page-title    { font-size: var(--text-3xl); line-height: 1.08; letter-spacing: -0.03em; }
-.section-title { font-size: var(--text-2xl); }
+.section-title { font-size: var(--text-2xl); line-height: 1.1; letter-spacing: -0.028em; }
 
 .lead {
     max-width: 62ch;
@@ -236,7 +259,7 @@ h1:focus, main:focus { outline: none; }
 .btn {
     --btn-bg: transparent;
     --btn-fg: var(--bc-text-primary);
-    --btn-border: var(--bc-border-strong);
+    --btn-border: var(--bc-rule-strong);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -247,24 +270,26 @@ h1:focus, main:focus { outline: none; }
     border-radius: var(--bc-radius);
     background: var(--btn-bg);
     color: var(--btn-fg);
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1.2;
+    letter-spacing: 0.06em;
     text-decoration: none;
+    text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color var(--dur) var(--ease-out),
                 border-color var(--dur) var(--ease-out),
                 color var(--dur) var(--ease-out);
 }
-.btn:hover { --btn-bg: var(--bc-accent-dim); --btn-border: var(--bc-accent); }
+.btn:hover { --btn-bg: var(--bc-text-primary); --btn-border: var(--bc-text-primary); --btn-fg: var(--bc-ink); }
 
 .btn--primary       { --btn-bg: var(--bc-accent); --btn-fg: var(--bc-on-accent); --btn-border: var(--bc-accent); }
-.btn--primary:hover { --btn-bg: var(--bc-accent-light); --btn-border: var(--bc-accent-light); }
+.btn--primary:hover { --btn-bg: var(--bc-accent-light); --btn-border: var(--bc-accent-light); --btn-fg: var(--bc-on-accent); }
 
-.btn--lg    { min-height: 3rem; padding: 0.75rem 1.5rem; font-size: 1rem; }
-.btn--sm    { min-height: 2.25rem; padding: 0.4rem 0.85rem; font-size: var(--text-sm); }
+.btn--lg    { min-height: 3rem; padding: 0.75rem 1.5rem; }
+.btn--sm    { min-height: 2.25rem; padding: 0.4rem 0.85rem; font-size: var(--text-2xs); }
 .btn--block { width: 100%; }
 
 .btn.is-active,
@@ -302,18 +327,17 @@ h1:focus, main:focus { outline: none; }
     position: relative;
     padding: var(--card-pad, clamp(1.25rem, 0.9rem + 1.2vw, 2rem));
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-lg);
-    background: var(--bc-bg-surface);
+    border-radius: var(--bc-radius);
+    background: var(--bc-surface);
 }
 .card--featured { border-color: var(--bc-accent-border); }
 
-/* Flat copper top edge, like an active editor tab */
+/* Flat copper top edge */
 .card--featured::before {
     content: "";
     position: absolute;
     inset: -1px -1px auto;
     height: 2px;
-    border-radius: var(--bc-radius-lg) var(--bc-radius-lg) 0 0;
     background: var(--bc-accent);
 }
 
@@ -327,11 +351,10 @@ h1:focus, main:focus { outline: none; }
     align-items: center;
     padding: 0.2rem 0.6rem;
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-sm);
-    background: var(--bc-bg-elevated);
+    border-radius: var(--bc-radius);
     color: var(--bc-text-secondary);
     font-family: var(--font-mono);
-    font-size: var(--text-xs);
+    font-size: var(--text-2xs);
     line-height: 1.5;
     white-space: nowrap;
 }
@@ -350,22 +373,24 @@ h1:focus, main:focus { outline: none; }
     content: "";
     width: 5px;
     height: 5px;
-    border-radius: 1px;
     background: currentColor;
-    opacity: 0.7;
 }
 
 /* Stats */
 .stat { display: flex; flex-direction: column; gap: var(--space-1); }
 .stat__value {
-    color: var(--bc-accent-light);
-    font-family: var(--font-mono);
+    color: var(--bc-text-primary);
     font-size: var(--text-2xl);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
 }
-.stat__label { color: var(--bc-text-primary); font-weight: 600; }
+.stat__label {
+    color: var(--bc-text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);   /* not capitals: labels contain symbols such as Pe */
+}
 .stat__hint  { color: var(--bc-text-muted); font-size: var(--text-sm); }
 
 /* Segmented control (two-state view switch) */
@@ -384,7 +409,7 @@ h1:focus, main:focus { outline: none; }
     gap: 0.4rem;
     padding: 0.4rem 0.9rem;
     border: 0;
-    border-radius: calc(var(--bc-radius) - 2px);
+    border-radius: 1px;
     background: transparent;
     color: var(--bc-text-secondary);
     font-family: var(--font-mono);
@@ -403,7 +428,7 @@ h1:focus, main:focus { outline: none; }
 /* Native <details> accordion */
 .disclosure {
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-lg);
+    border-radius: var(--bc-radius);
     background: var(--bc-bg-surface);
     transition: border-color var(--dur) var(--ease-out);
 }
@@ -442,6 +467,91 @@ h1:focus, main:focus { outline: none; }
 }
 .disclosure[open]::details-content { block-size: auto; }
 
+/* Cream surface. Re-points the role tokens, so links, rules, and focus rings stay readable on it. */
+.paper {
+    --bc-surface:        var(--bc-paper);
+    --bc-text-primary:   var(--bc-ink);
+    --bc-text-body:      #3d3228;   /* 10.6:1 on cream */
+    --bc-text-secondary: #5c4d3c;   /*  7.0:1 on cream */
+    --bc-text-muted:     #6b5a46;   /*  5.7:1 on cream */
+    --bc-accent-light:   var(--bc-accent-ink);
+    --bc-accent-text:    var(--bc-accent-ink);
+    --bc-border:         rgba(19, 17, 16, 0.16);
+    --bc-border-strong:  rgba(19, 17, 16, 0.4);
+    --bc-rule-strong:    rgba(19, 17, 16, 0.4);
+    background-color: var(--bc-paper);
+    background-image: var(--bc-hatch-dark);
+    color: var(--bc-text-body);
+    color-scheme: light;
+}
+
+/* Ledger: a dashed spec sheet of label … value rows (a <dl> under an optional head) */
+.ledger {
+    border: 1px dashed var(--bc-rule-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+.ledger__head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 1rem 1.125rem;
+    border-bottom: 1px dashed var(--bc-rule-strong);
+    color: var(--bc-text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.ledger__rows { padding-block: 0.625rem; }
+.ledger__row {
+    display: flex;
+    align-items: baseline;
+    margin-inline: 0.375rem;
+    padding: 0.45rem 0.75rem;
+}
+.ledger__row dt {
+    display: flex;
+    flex: 1 0 auto;   /* the label and its leader keep their width; a long value wraps instead */
+    align-items: baseline;
+    color: var(--bc-text-secondary);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ledger__row dt::after {
+    content: "";
+    flex: 1;
+    min-width: 1rem;
+    margin-inline: 0.625rem;
+    border-bottom: 1px dotted currentColor;
+    opacity: 0.6;
+}
+.ledger__row dd {
+    min-width: 0;
+    color: var(--bc-text-primary);
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+.ledger__row a { color: inherit; text-decoration-color: var(--bc-rule-strong); }
+.ledger__row a:hover { color: var(--bc-accent-text); }
+
+@media (max-width: 599px) {
+    .ledger__head { padding-inline: 0.875rem; }
+    .ledger__row { padding-inline: 0.5rem; }
+    .ledger__row dt { letter-spacing: 0.02em; }
+    .ledger__row dt::after { min-width: 0.5rem; margin-inline: 0.375rem; }
+}
+
+/* The one inverted row */
+.ledger__row--mark { background: var(--bc-text-primary); }
+.ledger__row--mark dt,
+.ledger__row--mark dd,
+.ledger__row--mark a:hover { color: var(--bc-surface); }
+.ledger__row--mark a { text-decoration-color: var(--bc-text-muted); }
+.ledger__row--mark a:focus-visible { outline-color: var(--bc-accent); }
+
 /* ── 6. Site chrome ────────────────────────────────────────────────────── */
 
 /* Animated maze behind every page (maze-background.js sizes it to the viewport) */
@@ -452,7 +562,7 @@ h1:focus, main:focus { outline: none; }
     display: block;
     width: 100vw;
     height: 100vh;
-    background: var(--bc-bg-deep);
+    background: var(--bc-grain) var(--bc-bg-deep);   /* the canvas itself is transparent */
     pointer-events: none;
 }
 
@@ -472,18 +582,51 @@ h1:focus, main:focus { outline: none; }
 }
 .skip-link:focus { transform: none; }
 
-/* Header (MudAppBar). An inset shadow draws the hairline without adding to the 64px height. */
-.site-header { box-shadow: inset 0 -1px 0 var(--bc-border); }
+/* Header (MudAppBar): a clear strip holding a compact floating bar. The bar is solid rather
+   than blurred, because a backdrop blur would be recomputed on every frame of the maze behind it. */
+.site-header.mud-appbar {
+    background: transparent;
+    pointer-events: none;
+}
+.site-header .mud-toolbar-appbar { padding-inline: var(--space-3); }
 
 .site-header__inner {
+    position: relative;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: var(--space-4);
-    flex: 1 1 auto;
+    width: 100%;
+    max-width: var(--header-bar);
     min-width: 0;
-    height: 100%;
+    height: 52px;
+    margin-inline: auto;
+    padding: 0 5px 0 var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--bc-border);
+    border-radius: var(--bc-radius-lg);
+    background: var(--bc-bg-deep);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
 }
+
+/* Reading progress along the bar's lower edge, where scroll-driven animation is supported */
+@supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .site-header__inner::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            height: 2px;
+            background: var(--bc-accent);
+            transform-origin: left;
+            animation: reading-progress linear both;
+            animation-timeline: scroll(root);
+        }
+    }
+}
+@keyframes reading-progress { from { transform: scaleX(0); } }
+
 .site-header .brand       { grid-column: 1; justify-self: start; }
 .site-header .site-nav    { grid-column: 2; }
 .site-header__actions {
@@ -495,16 +638,16 @@ h1:focus, main:focus { outline: none; }
 }
 
 .brand {
-    color: var(--bc-accent-light);
+    color: var(--bc-text-primary);
     font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 700;
+    font-size: 1.125rem;
+    font-weight: 600;
     line-height: 1;
     letter-spacing: -0.03em;
     text-decoration: none;
     white-space: nowrap;
 }
-.brand__bracket { color: var(--bc-text-faint); }
+.brand__bracket { color: var(--bc-accent); }
 .brand--lg { font-size: 1.6rem; }
 
 .site-nav { display: none; }
@@ -512,20 +655,25 @@ h1:focus, main:focus { outline: none; }
 .site-nav__link {
     display: inline-flex;
     align-items: center;
-    height: 2.25rem;
-    padding: 0 0.85rem;
+    height: 2.5rem;
+    padding: 0 0.7rem;
     border-radius: var(--bc-radius);
-    color: var(--bc-text-body);
-    font-size: var(--text-sm);
-    font-weight: 500;
+    color: var(--bc-text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
     text-decoration: none;
-    transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+    text-transform: uppercase;
+    transition: color var(--dur) var(--ease-out);
 }
-.site-nav__link:hover { background: var(--bc-accent-dim); color: var(--bc-text-primary); }
-.site-nav__link.active {
-    background: var(--bc-accent-dim);
-    box-shadow: inset 0 -2px 0 var(--bc-accent);
-    color: var(--bc-accent-light);
+.site-nav__link:hover,
+.site-nav__link.active { color: var(--bc-text-primary); }
+.site-nav__link.active::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-right: 0.5rem;
+    background: var(--bc-accent);
 }
 
 .menu-toggle { display: inline-grid; }
@@ -551,7 +699,7 @@ h1:focus, main:focus { outline: none; }
 .cmdk-trigger-keys {
     padding: 0.05rem 0.4rem;
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-sm);
+    border-radius: var(--bc-radius);
     background: var(--bc-bg-deep);
     color: var(--bc-text-muted);
     font-family: var(--font-mono);
@@ -611,25 +759,22 @@ h1:focus, main:focus { outline: none; }
     justify-content: space-between;
     min-height: calc(var(--header-h) - 2 * var(--space-4));
 }
-.drawer-nav__list { display: grid; gap: var(--space-1); }
+.drawer-nav__list { border-bottom: 1px solid var(--bc-border); }
 .drawer-nav__link {
     display: flex;
     align-items: center;
-    min-height: 3rem;
-    padding: 0 var(--space-4);
-    border-radius: var(--bc-radius);
-    color: var(--bc-text-body);
-    font-size: 1.0625rem;
+    min-height: 3.75rem;
+    border-top: 1px solid var(--bc-border);
+    color: var(--bc-text-primary);
+    font-size: 1.5rem;
     font-weight: 500;
+    letter-spacing: -0.025em;
     text-decoration: none;
 }
-.drawer-nav__link:hover { background: var(--bc-accent-dim); color: var(--bc-text-primary); }
-.drawer-nav__link.active {
-    background: var(--bc-accent-dim);
-    box-shadow: inset 2px 0 0 var(--bc-accent);
-    color: var(--bc-accent-light);
-}
-.drawer-panel__social {
+.drawer-nav__link:hover,
+.drawer-nav__link.active { color: var(--bc-accent-light); }
+
+.drawer-panel .drawer-panel__social {
     margin-top: auto;
     padding-top: var(--space-4);
     border-top: 1px solid var(--bc-border);
@@ -647,9 +792,10 @@ h1:focus, main:focus { outline: none; }
 
 /* Footer */
 .site-footer {
-    margin-top: var(--space-8);
+    margin-top: var(--space-7);
+    overflow: hidden;
     border-top: 1px solid var(--bc-border);
-    background: var(--bc-bg-primary);
+    background: var(--bc-grain) var(--bc-bg-deep);
 }
 .site-footer__grid {
     display: grid;
@@ -672,10 +818,10 @@ h1:focus, main:focus { outline: none; }
 }
 .footer-links   { display: grid; gap: var(--space-2); }
 .footer-contact { display: grid; gap: var(--space-3); }
-.footer-contact li { display: flex; align-items: center; gap: var(--space-3); overflow-wrap: anywhere; }
+.footer-contact li { color: var(--bc-text-secondary); display: flex; align-items: center; gap: var(--space-3); overflow-wrap: anywhere; }
 .footer-contact .icon { color: var(--bc-text-secondary); font-size: 1.15rem; }
 .footer-links a,
-.footer-contact a { color: var(--bc-text-body); text-decoration: none; }
+.footer-contact a { color: var(--bc-text-secondary); text-decoration: none; }
 .footer-links a:hover,
 .footer-contact a:hover { color: var(--bc-accent-light); }
 
@@ -687,7 +833,21 @@ h1:focus, main:focus { outline: none; }
     padding-block: var(--space-5);
     border-top: 1px solid var(--bc-border);
     color: var(--bc-text-muted);
-    font-size: var(--text-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.04em;
+}
+
+/* Oversized name cut off by the bottom edge of the page */
+.site-footer__wordmark {
+    margin-block: var(--space-5) -0.24em;
+    color: rgba(245, 237, 224, 0.05);
+    font-size: clamp(4.5rem, 1rem + 17vw, 17rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+    user-select: none;
 }
 
 @media (min-width: 760px) {
@@ -696,21 +856,21 @@ h1:focus, main:focus { outline: none; }
 
 /* ── 7. Shared page pieces ─────────────────────────────────────────────── */
 .page-header {
-    padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem) clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    padding-block: clamp(3rem, 1.5rem + 6vw, 6.5rem) clamp(2rem, 1rem + 3vw, 3.5rem);
 }
 .page-header .page-title { margin-top: var(--space-3); }
 .page-header .lead { margin-top: var(--space-4); }
 
-.section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-bottom: var(--space-6);
+/* A label column beside the section's content; stacked on narrow screens. .split alone lines up
+   any label with its content on the same two columns. */
+.split { display: grid; gap: var(--space-4) var(--space-6); }
+.section-head { margin-bottom: clamp(2rem, 1rem + 3vw, 3.5rem); }
+.section-head .lead { margin-top: var(--space-4); }
+
+@media (min-width: 900px) {
+    .split { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+    .split > .eyebrow { align-self: start; padding-top: 0.9rem; }   /* level with the heading's caps */
 }
-.section-head .section-title { margin-top: var(--space-2); }
-.section-head .lead { margin-top: var(--space-3); }
 
 /* Math (KaTeX is inserted by JS, so these can't live in scoped CSS) */
 .math-block {
@@ -842,7 +1002,7 @@ h1:focus, main:focus { outline: none; }
     margin-right: 3px;
     padding: 1px 5px;
     border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius-sm);
+    border-radius: var(--bc-radius);
     background: var(--bc-bg-deep);
     color: var(--bc-text-secondary);
     font-family: var(--font-mono);

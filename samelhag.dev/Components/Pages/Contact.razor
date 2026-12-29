@@ -57,25 +57,23 @@
             </MudForm>
         </section>
 
-        <aside class="card contact-aside" aria-labelledby="details-title">
-            <h2 id="details-title" class="card__title contact-card__title">Elsewhere</h2>
-            <ul class="contact-details" role="list">
-                <li>
-                    <span class="contact-details__label">Email</span>
-                    <a href="@($"mailto:{SiteInfo.Email}")">@SiteInfo.Email</a>
-                </li>
-                <li>
-                    <span class="contact-details__label">Location</span>
-                    <span class="contact-details__value">@SiteInfo.Location</span>
-                </li>
-                @foreach (var link in SiteInfo.Social)
-                {
-                    <li>
-                        <span class="contact-details__label">@link.Label</span>
-                        <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Url.Replace("https://", "").TrimEnd('/')</a>
-                    </li>
-                }
-            </ul>
+        <aside class="paper contact-aside" aria-labelledby="details-title">
+            <div class="ledger">
+                <h2 id="details-title" class="ledger__head"><span>Elsewhere</span> <span>@SiteInfo.Location</span></h2>
+                <dl class="ledger__rows">
+                    <div class="ledger__row">
+                        <dt>Email</dt>
+                        <dd><a href="@($"mailto:{SiteInfo.Email}")">@SiteInfo.Email</a></dd>
+                    </div>
+                    @foreach (var link in SiteInfo.Social)
+                    {
+                        <div class="ledger__row">
+                            <dt>@link.Label</dt>
+                            <dd><a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Url.Replace("https://", "").Replace("www.", "").TrimEnd('/')</a></dd>
+                        </div>
+                    }
+                </dl>
+            </div>
         </aside>
     </div>
 </div>

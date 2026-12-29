@@ -1,4 +1,5 @@
 @page "/"
+@inject TimeProvider Time
 
 <Seo Title="@($"{SiteInfo.Name} - {SiteInfo.Role}")"
      Description="Mechanical and software engineer in Pittsburgh, PA, working on numerical methods and .NET software, including a heat transfer solver that runs in the browser."
@@ -6,29 +7,52 @@
 
 <section class="hero" aria-labelledby="hero-title">
     <div class="container hero__inner">
-        <h1 id="hero-title" class="display hero__title">Sam Elhag</h1>
-        <p class="hero__role">Mechanical &amp; software engineer in Pittsburgh</p>
-        <p class="lead hero__lead">
-            I write production .NET software for a living and numerical methods for fun.
-            The heat transfer solver below runs live in your browser.
-        </p>
-        <div class="cluster hero__actions">
-            <a class="btn btn--primary btn--lg" href="/projects">
-                See projects
-                <Icon Svg="@Icons.Material.Outlined.ArrowForward" Class="icon--trailing" />
-            </a>
-            <a class="btn btn--lg" href="/about">About me</a>
+        <div class="hero__main">
+            <p class="eyebrow">Mechanical &amp; software engineer</p>
+            <h1 id="hero-title" class="display hero__title">Sam Elhag</h1>
+            <p class="lead hero__lead">
+                I write production .NET software for a living and numerical methods for fun.
+                The heat transfer solver below runs live in your browser.
+            </p>
+            <div class="cluster hero__actions">
+                <a class="btn btn--primary btn--lg" href="/projects">
+                    See projects
+                    <Icon Svg="@Icons.Material.Outlined.ArrowForward" Class="icon--trailing" />
+                </a>
+                <a class="btn btn--lg" href="/about">About me</a>
+            </div>
         </div>
+
+        <aside class="paper hero__sheet" aria-label="At a glance">
+            <div class="ledger">
+                <p class="ledger__head"><span>At a glance</span> <span>@SiteInfo.Location</span></p>
+                <dl class="ledger__rows">
+                    <div class="ledger__row">
+                        <dt>Experience</dt>
+                        @* site-interop.js counts the first number up from zero; the second is what screen readers get. *@
+                        <dd><span data-count="@Years" aria-hidden="true">@Years</span><span class="visually-hidden">@Years</span> years</dd>
+                    </div>
+                    @foreach (var (label, value) in Glance)
+                    {
+                        <div class="ledger__row"><dt>@label</dt><dd>@value</dd></div>
+                    }
+                    <div class="ledger__row ledger__row--mark">
+                        <dt>Running here</dt>
+                        <dd><a href="/heatsimulation">Heat transfer solver</a></dd>
+                    </div>
+                </dl>
+            </div>
+        </aside>
     </div>
 </section>
 
 @if (ProjectCatalog.Featured is { } featured)
 {
-    <section class="section section--flush-top" aria-labelledby="featured-title">
+    <section class="section section--ruled" aria-labelledby="featured-title">
         <div class="container">
-            <header class="section-head">
+            <header class="section-head split">
+                <p class="eyebrow">Featured</p>
                 <div>
-                    <p class="eyebrow">Featured</p>
                     <h2 id="featured-title" class="section-title">Heat transfer around an airfoil, live</h2>
                     <p class="lead">A panel-method flow solver and a finite-difference energy equation, checked against known results.</p>
                 </div>
@@ -38,30 +62,39 @@
     </section>
 }
 
-<section class="section section--flush-top" aria-labelledby="stack-title">
-    <div class="container">
-        <header class="section-head">
-            <div>
-                <h2 id="stack-title" class="section-title">What I work with</h2>
-            </div>
-        </header>
+<section class="section section--ruled" aria-labelledby="stack-title">
+    <div class="container split">
+        <p class="eyebrow">Tools</p>
+        <div>
+            <h2 id="stack-title" class="section-title">What I work with</h2>
 
-        <dl class="uses">
-            @foreach (var (tool, use) in Uses)
-            {
-                <div class="uses__row">
-                    <dt>@tool</dt>
-                    <dd>@use</dd>
-                </div>
-            }
-        </dl>
-        <p class="uses__also muted">
-            Also used: @string.Join(", ", AlsoUsed).
-        </p>
+            <dl class="uses">
+                @foreach (var (tool, use) in Uses)
+                {
+                    <div class="uses__row">
+                        <dt>@tool</dt>
+                        <dd>@use</dd>
+                    </div>
+                }
+            </dl>
+            <p class="uses__also muted">
+                Also used: @string.Join(", ", AlsoUsed).
+            </p>
+        </div>
     </div>
 </section>
 
 @code {
+    private int Years => Tenure.Years(Time);
+
+    // The short version of the About page; keep the two in step.
+    private static readonly (string Label, string Value)[] Glance =
+    [
+        ("Day job", ".NET, SQL Server, Power BI"),
+        ("Degree", "B.S. mechanical engineering"),
+        ("Home lab", "3 Discord bots, this site"),
+    ];
+
     // The main tools, each with what it was actually used for. Everything else goes in one plain line.
     private static readonly (string Tool, string Use)[] Uses =
     [
