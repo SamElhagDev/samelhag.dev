@@ -51,6 +51,14 @@
         main.focus();
     }, true);
 
+    // ── Contact links ──
+    // Only that page has MudBlazor's stylesheet and script, and enhanced navigation would add the script
+    // without running it, so every link there loads the page in full.
+    document.addEventListener('click', function (e) {
+        var link = /** @type {HTMLAnchorElement | null} */ (closestTo(e, 'a[href]'));
+        if (link && link.origin === location.origin && link.pathname === '/contact') link.setAttribute('data-enhance-nav', 'false');
+    }, true);
+
     // ── Mobile drawer ──
     var DRAWER_MS = 200;
     var drawerOpen = false;
@@ -136,10 +144,8 @@
     // ── KaTeX, fetched on first use ──
     // Only the two simulation pages typeset math, so KaTeX (~300 KB with fonts) loads when a page
     // needs it instead of blocking every page's <head>.
-    var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/';
-    var KATEX_CSS = { file: 'katex.min.css', integrity: 'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG' };
-    var KATEX_JS = { file: 'katex.min.js', integrity: 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE' };
-    var AUTO_RENDER_JS = { file: 'contrib/auto-render.min.js', integrity: 'sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz' };
+    // Copied from the npm package by scripts/vendor-katex.cjs; the version is in package.json.
+    var KATEX_BASE = '/lib/katex/';
 
     var katexReady = null;
 
@@ -147,7 +153,6 @@
         return new Promise(function (resolve, reject) {
             var el = document.createElement(tag);
             Object.keys(props).forEach(function (key) { el[key] = props[key]; });
-            el.crossOrigin = 'anonymous';
             el.onload = resolve;
             el.onerror = function () { reject(new Error('Failed to load ' + (props.src || props.href))); };
             document.head.appendChild(el);
@@ -155,14 +160,17 @@
     }
 
     function loadKatex() {
-        if (!katexReady) {
-            // The stylesheet only affects appearance, so rendering doesn't wait on it.
-            load('link', { rel: 'stylesheet', href: KATEX_BASE + KATEX_CSS.file, integrity: KATEX_CSS.integrity })
+        // Enhanced navigation drops this link from <head>, so check for it on every page, not once.
+        // It only affects appearance, so rendering doesn't wait on it.
+        if (!document.querySelector('link[href="' + KATEX_BASE + 'katex.min.css"]')) {
+            load('link', { rel: 'stylesheet', href: KATEX_BASE + 'katex.min.css' })
                 .catch(function (err) { console.warn(err); });
+        }
 
+        if (!katexReady) {
             // auto-render depends on the katex global, so the scripts load in sequence.
-            katexReady = load('script', { src: KATEX_BASE + KATEX_JS.file, integrity: KATEX_JS.integrity })
-                .then(function () { return load('script', { src: KATEX_BASE + AUTO_RENDER_JS.file, integrity: AUTO_RENDER_JS.integrity }); });
+            katexReady = load('script', { src: KATEX_BASE + 'katex.min.js' })
+                .then(function () { return load('script', { src: KATEX_BASE + 'auto-render.min.js' }); });
             katexReady.catch(function () { katexReady = null; }); // let a later visit retry
         }
         return katexReady;

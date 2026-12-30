@@ -23,10 +23,10 @@ public class ServiceDefaultsTests
         using var factory = new SiteFactory().WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         using var client = CreateSiteClient(factory);
 
-        var response = await client.GetAsync(path);
+        var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -37,7 +37,7 @@ public class ServiceDefaultsTests
         using var factory = new SiteFactory();
         using var client = CreateSiteClient(factory);
 
-        var response = await client.GetAsync(path);
+        var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -49,7 +49,7 @@ public class ServiceDefaultsTests
             builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4317"));
         using var client = CreateSiteClient(factory);
 
-        var response = await client.GetAsync("/");
+        var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

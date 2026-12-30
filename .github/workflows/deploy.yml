@@ -137,8 +137,13 @@ jobs:
         Write-Host "App pool stopped after $elapsed second(s)"
       shell: powershell
 
+    # Emptied first, so files dropped from the repository don't stay on the server. The backup above has everything.
     - name: Deploy to IIS
       run: |
+        $new = Get-ChildItem $env:PUBLISH_DIR -Recurse -File -Name
+        Get-ChildItem $env:SITE_PATH -Recurse -File -Force -Name | Where-Object { $_ -notin $new } |
+          ForEach-Object { Write-Host "Removing file not in this release: $_" }
+        Remove-Item "$env:SITE_PATH\*" -Recurse -Force
         Copy-Item -Path "$env:PUBLISH_DIR\*" -Destination $env:SITE_PATH -Recurse -Force
       shell: powershell
 
@@ -149,10 +154,11 @@ jobs:
         Start-WebSite -Name $env:SITE_NAME
       shell: powershell
 
-    # Fails the run (and triggers the rollback below) if the new build doesn't serve its main pages.
+    # Fails the run (and triggers the rollback below) if the new build doesn't serve its main pages and files.
     - name: Smoke test
       run: |
-        $paths = '/', '/projects', '/heatsimulation', '/contact', '/sitemap.xml'
+        $paths = '/', '/projects', '/heatsimulation', '/contact', '/sitemap.xml', '/app.css',
+          '/_content/MudBlazor/MudBlazor.min.css', '/fonts/ibm-plex-sans-latin.woff2', '/lib/katex/katex.min.js'
         foreach ($path in $paths) {
           $ok = $false
           for ($attempt = 1; $attempt -le 12 -and -not $ok; $attempt++) {

@@ -14,6 +14,7 @@
      Path="/contact" />
 
 @* MudBlazor's providers must sit inside an interactive component, so they live here rather than in the static layout. *@
+<MudThemeProvider IsDarkMode="true" Theme="@SiteTheme.Theme" />
 <MudPopoverProvider />
 <MudSnackbarProvider />
 
@@ -26,18 +27,18 @@
         <section class="card" aria-labelledby="form-title">
             <h2 id="form-title" class="card__title contact-card__title">Send a message</h2>
 
-            <MudForm @ref="_form">
+            <MudForm @ref="_form" SuppressImplicitSubmission="false">
                 <div class="contact-form__grid">
-                    <MudTextField @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined" MaxLength="100"
+                    <MudTextField @ref="_fields[0]" @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="First name is required" autocomplete="given-name" />
-                    <MudTextField @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
+                    <MudTextField @ref="_fields[1]" @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="Last name is required" autocomplete="family-name" />
-                    <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
+                    <MudTextField @ref="_fields[2]" @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
                                   MaxLength="254" Required="true" RequiredError="Email is required" autocomplete="email" Class="span-full"
                                   Validation="@(new EmailAddressAttribute { ErrorMessage = "Invalid email address" })" />
-                    <MudTextField @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
+                    <MudTextField @ref="_fields[3]" @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
                                   Required="true" RequiredError="Subject is required" Class="span-full" />
-                    <MudTextField @bind-Value="_model.Message" Label="Message" Variant="Variant.Outlined" Lines="6" MaxLength="10000"
+                    <MudTextField @ref="_fields[4]" @bind-Value="_model.Message" Label="Message" Variant="Variant.Outlined" Lines="6" MaxLength="10000"
                                   Required="true" RequiredError="Message is required" Class="span-full" />
                 </div>
 
@@ -49,8 +50,11 @@
                            tabindex="-1" autocomplete="off" @bind="_decoy" />
                 </div>
 
-                <button type="button" class="btn btn--primary btn--lg btn--block contact-form__submit"
-                        disabled="@_isSubmitting" @onclick="SubmitAsync">
+                @* A submit button, so Enter in a field clicks it. The browser's own submission is always cancelled;
+                   until the circuit can do that, it is a plain button and Enter does nothing. *@
+                <button type="@(RendererInfo.IsInteractive ? "submit" : "button")"
+                        class="btn btn--primary btn--lg btn--block contact-form__submit"
+                        disabled="@_isSubmitting" @onclick="SubmitAsync" @onclick:preventDefault="true">
                     <Icon Svg="@Icons.Material.Outlined.Send" />
                     @(_isSubmitting ? "Sending…" : "Send message")
                 </button>
@@ -87,6 +91,7 @@
     private const int MaxSendsPerVisit = 3;
 
     private MudForm? _form;
+    private readonly MudTextField<string>?[] _fields = new MudTextField<string>?[5]; // in form order
     private bool _isSubmitting;
     private ContactFormModel _model = new();
 
@@ -116,6 +121,11 @@
         if (!_form.IsValid)
         {
             Snackbar.Add("Please fix the errors in the form.", Severity.Warning);
+            if (_fields.FirstOrDefault(field => field is { HasErrors: true }) is { } firstInvalid)
+            {
+                await firstInvalid.FocusAsync();
+            }
+
             return;
         }
 

@@ -25,6 +25,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseSecurityHeaders();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseCanonicalHost();
 app.UseHttpsRedirection();
 app.UseAntiforgery();
 
@@ -32,6 +33,8 @@ app.MapStaticAssets();
 
 // Built from SitePages (Data/Sitemap.cs) rather than kept as a static file.
 app.MapGet("/sitemap.xml", () => Results.Text(Sitemap.Xml, "application/xml"))
+    .AllowHeadRequests();
+app.MapGet("/.well-known/security.txt", (TimeProvider time) => Results.Text(SecurityTxt.Text(time.GetUtcNow())))
     .AllowHeadRequests();
 
 app.MapRazorComponents<App>()

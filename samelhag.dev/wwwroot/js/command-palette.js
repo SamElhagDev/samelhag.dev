@@ -63,12 +63,19 @@
     input.type = 'text';
     input.setAttribute('placeholder', 'Jump to…  (type to filter)');
     input.setAttribute('aria-label', 'Search commands');
+    // Focus stays in the input, so aria-activedescendant (paintActive) tells screen readers which row is active.
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'true');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', 'cmdk-list');
     input.autocomplete = 'off';
     input.spellcheck = false;
     inputWrap.appendChild(input);
 
     list = document.createElement('ul');
     list.className = 'cmdk-list';
+    list.id = 'cmdk-list';
+    list.setAttribute('aria-label', 'Results');
     list.setAttribute('role', 'listbox');
 
     var footer = document.createElement('div');
@@ -104,14 +111,18 @@
     if (scored.length === 0) {
       var empty = document.createElement('li');
       empty.className = 'cmdk-empty';
+      empty.setAttribute('role', 'option');
+      empty.setAttribute('aria-disabled', 'true');
       empty.textContent = 'No matches';
       list.appendChild(empty);
+      input.removeAttribute('aria-activedescendant');
       return;
     }
     for (var j = 0; j < scored.length; j++) {
       (function (idx, action) {
         var li = document.createElement('li');
         li.className = 'cmdk-row';
+        li.id = 'cmdk-row-' + idx;
         li.setAttribute('role', 'option');
         li.innerHTML =
           icon(action.icon, 'cmdk-row-icon') +
@@ -135,7 +146,10 @@
       rows[i].el.classList.toggle('cmdk-row--active', on);
       rows[i].el.setAttribute('aria-selected', on ? 'true' : 'false');
     }
-    if (rows[activeIndex]) rows[activeIndex].el.scrollIntoView({ block: 'nearest' });
+    if (rows[activeIndex]) {
+      input.setAttribute('aria-activedescendant', rows[activeIndex].el.id);
+      rows[activeIndex].el.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function setActive(i) { if (i >= 0 && i < rows.length) { activeIndex = i; paintActive(); } }
@@ -169,9 +183,14 @@
         }
         setTimeout(close, 650);
       };
+      // Shows the text itself and stays open, so it can still be read off.
+      var failed = function () {
+        el.querySelector('.cmdk-row-label').textContent = action.value;
+        el.querySelector('.cmdk-row-hint').textContent = 'Copy failed';
+      };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(action.value).then(done, done);
-      } else { done(); }
+        navigator.clipboard.writeText(action.value).then(done, failed);
+      } else { failed(); }
     }
   }
 

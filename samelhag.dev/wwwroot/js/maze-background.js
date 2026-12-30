@@ -53,6 +53,7 @@ function initMazeBackground() {
   var cols = 0, rows = 0;
   /** @type {{ right: boolean, down: boolean, visited: boolean }[][] | null} */
   var maze = null;
+  var mazeLayer = document.createElement('canvas'); // the maze drawn once per layout, copied into every frame
   var adj = {};
   var particles = [];
   var pulses = [];
@@ -166,12 +167,17 @@ function initMazeBackground() {
         if (r > 0 && maze[r-1] && maze[r-1][c] && maze[r-1][c].down) adj[k].push(nodeKey(r-1, c));
       }
     }
+    mazeLayer.width = canvas.width;
+    mazeLayer.height = canvas.height;
+    var layer = mazeLayer.getContext('2d');
+    if (layer) { layer.setTransform(DPR, 0, 0, DPR, 0, 0); drawMaze(layer); }
   }
 
   // Nodes and moving heads are small squares, the shape of the markers elsewhere on the site.
-  function fillSquare(x, y, half) { ctx.fillRect(x - half, y - half, half * 2, half * 2); }
+  function fillSquare(ctx, x, y, half) { ctx.fillRect(x - half, y - half, half * 2, half * 2); }
 
-  function drawMaze() {
+  /** @param {CanvasRenderingContext2D} ctx */
+  function drawMaze(ctx) {
     if (!maze) return;
     ctx.lineWidth = 0.8;
     ctx.strokeStyle = palette.mazeLine;
@@ -187,7 +193,7 @@ function initMazeBackground() {
         var conns = (adj[nodeKey(r,c)] || []).length;
         if (conns >= 2) {
           ctx.fillStyle = palette.mazeNode;
-          fillSquare(c * CELL, r * CELL, 2);
+          fillSquare(ctx, c * CELL, r * CELL, 2);
         }
       }
     }
@@ -271,7 +277,7 @@ function initMazeBackground() {
       }
     }
     ctx.globalAlpha = alpha * 0.95;
-    ctx.fillStyle = p.color; fillSquare(p.x, p.y, p.size);
+    ctx.fillStyle = p.color; fillSquare(ctx, p.x, p.y, p.size);
     ctx.globalAlpha = alpha * 0.04;
     var grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.glowSize);
     grad.addColorStop(0, p.color); grad.addColorStop(1, 'transparent');
@@ -313,7 +319,7 @@ function initMazeBackground() {
     var hs = Math.min(Math.floor(head), tot - 1), ht = head - hs;
     var a = p.segments[hs], b = p.segments[Math.min(hs+1, p.segments.length-1)];
     ctx.globalAlpha = p.alpha * 1.5;
-    ctx.fillStyle = p.color; fillSquare(a.x + (b.x-a.x)*ht, a.y + (b.y-a.y)*ht, 2); ctx.globalAlpha = 1;
+    ctx.fillStyle = p.color; fillSquare(ctx, a.x + (b.x-a.x)*ht, a.y + (b.y-a.y)*ht, 2); ctx.globalAlpha = 1;
   }
 
   doResize(true); // Force initial resize
@@ -365,7 +371,7 @@ function initMazeBackground() {
     time += 0.011;
     ctx.clearRect(0, 0, W, H);
 
-    drawGlows(); drawMaze();
+    drawGlows(); ctx.drawImage(mazeLayer, 0, 0, W, H);
     for (var i = 0; i < pulses.length; i++) { tickPulse(pulses[i]); renderPulse(pulses[i]); }
     for (var i = 0; i < particles.length; i++) { tickParticle(particles[i]); renderParticle(particles[i]); }
 

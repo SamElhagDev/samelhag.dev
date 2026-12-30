@@ -1,7 +1,7 @@
 @page "/heatsimulation"
 
 <Seo Title="Live Heat Transfer Simulation"
-     Description="Run the live NACA 0012 heat transfer simulation: panel-method potential flow and a finite-difference energy equation, with diffusivity, airspeed, wall temperature, and angle of attack adjustable in real time."
+     Description="Run a live NACA 0012 heat transfer simulation in the browser. Change the airspeed, wall temperature, diffusivity, and angle of attack as it solves."
      Path="/heatsimulation" />
 
 @* Static page. site-interop.js starts heatSimulation.js, which binds to the element ids below; keep them stable. *@
@@ -22,7 +22,7 @@
             <canvas id="simulationCanvas" class="sim-canvas" width="1680" height="720"
                     role="img" aria-label="Live temperature field and streamlines around a NACA 0012 airfoil"></canvas>
         </div>
-        <figcaption id="hoverTemp" class="sim-readout">Hover over the canvas to see the temperature</figcaption>
+        <figcaption id="hoverTemp" class="sim-readout">Point at or touch the canvas to see the temperature</figcaption>
     </figure>
 
     <section class="card sim-panel" aria-labelledby="controls-title">

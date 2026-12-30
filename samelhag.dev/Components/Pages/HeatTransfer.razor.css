@@ -25,6 +25,7 @@
     width: 100%;
     height: auto;
     cursor: crosshair;
+    touch-action: pan-y;   /* a sideways drag reads temperatures; up and down still scrolls */
 }
 
 .sim-readout {
@@ -80,6 +81,13 @@
     width: 100%;
     accent-color: var(--bc-accent);
     cursor: pointer;
+}
+
+@media (pointer: coarse) {
+    .control input[type="range"] { height: 2.75rem; }
+
+    /* The reading takes three lines on a phone; hold the space so the controls below don't jump. */
+    .sim-readout { min-height: 4.95em; }
 }
 
 .sim-actions {

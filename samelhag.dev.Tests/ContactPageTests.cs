@@ -29,6 +29,7 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<IEmailService>(_email);
         Services.AddSingleton<ILoggerFactory>(_ => new LoggerFactory([_logs]));
+        SetRendererInfo(new RendererInfo("Server", isInteractive: true));
     }
 
     // The page's own log lines; the renderer's Debug-level framework logging is left out.
@@ -75,6 +76,17 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         }
     }
 
+    // The browser clicks a form's submit button on Enter, unless a disabled one comes first.
+    [Theory]
+    [InlineData(true, "submit")]
+    [InlineData(false, "button")]
+    public void Enter_can_submit_only_once_the_page_is_interactive(bool interactive, string type)
+    {
+        SetRendererInfo(new RendererInfo(interactive ? "Server" : "Static", interactive));
+
+        Assert.Equal(type, Render<Contact>().Find("form button").GetAttribute("type"));
+    }
+
     [Fact]
     public async Task An_empty_form_is_not_sent()
     {
@@ -100,6 +112,9 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
 
         Assert.Empty(_email.Received);
         Assert.Contains("Invalid email address", page.Markup);
+        // The third field is the email address.
+        var focused = Assert.IsType<ElementReference>(JSInterop.VerifyFocusAsyncInvoke().Arguments[0]);
+        Assert.Equal(page.FindComponents<MudInput<string>>()[2].Instance.ElementReference.Id, focused.Id);
     }
 
     [Fact]
@@ -239,10 +254,10 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("Send message", done.TextContent);
     }
 
-    Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
+    ValueTask IAsyncLifetime.InitializeAsync() => ValueTask.CompletedTask;
 
     // MudBlazor's services are async-disposable only, which xUnit's synchronous Dispose can't handle.
-    async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
+    async ValueTask IAsyncDisposable.DisposeAsync() => await DisposeAsync();
 
     private sealed class FakeEmailService : IEmailService
     {

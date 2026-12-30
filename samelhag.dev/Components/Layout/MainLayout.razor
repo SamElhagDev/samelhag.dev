@@ -1,14 +1,11 @@
 @inherits LayoutComponentBase
 
-@* Rendered statically. MudBlazor's popover and snackbar providers live on the Contact page,
-   the only interactive one. *@
-<MudThemeProvider IsDarkMode="true" Theme="@SiteTheme.Theme" />
-
+@* Rendered statically, in plain HTML. MudBlazor and its providers are only on the Contact page. *@
 @* Visible on keyboard focus only; site-interop.js moves focus into <main>. *@
 <a class="skip-link" href="#main-content">Skip to content</a>
 
-<MudLayout>
-    <MudAppBar Elevation="0" Gutters="false" Class="site-header">
+<header class="site-header">
+    <div class="site-header__bar">
         <div class="container site-header__inner">
             <a class="brand" href="/" aria-label="Sam.E, home">
                 <span class="brand__bracket" aria-hidden="true">[</span>Sam.E<span class="brand__bracket" aria-hidden="true">]</span>
@@ -30,15 +27,15 @@
                 </button>
             </div>
         </div>
-    </MudAppBar>
+    </div>
+</header>
 
-    <MudMainContent Class="site-shell">
-        <main id="main-content" class="site-main" tabindex="-1">
-            @Body
-        </main>
-        <SiteFooter />
-    </MudMainContent>
-</MudLayout>
+<div class="site-shell">
+    <main id="main-content" class="site-main" tabindex="-1">
+        @Body
+    </main>
+    <SiteFooter />
+</div>
 
 <div class="drawer-backdrop" data-drawer-close hidden></div>
 <div id="site-drawer" class="site-drawer" role="dialog" aria-modal="true" aria-label="Menu" hidden>

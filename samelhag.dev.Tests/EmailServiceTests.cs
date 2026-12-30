@@ -11,6 +11,7 @@ namespace samelhag.dev.Tests;
 public sealed class EmailServiceTests : IDisposable
 {
     private readonly RecordingSender _sender = new();
+    private readonly FakeTimeProvider _time = new();
     private readonly RecordingLoggerProvider _logs = new();
 
     private static readonly EmailSettings Settings = new()
@@ -22,8 +23,9 @@ public sealed class EmailServiceTests : IDisposable
 
     private EmailService CreateService(int maxPerWindow = 10) => new(
         Options.Create(Settings),
-        new ContactRateLimiter(new FakeTimeProvider(), maxPerWindow),
+        new ContactRateLimiter(_time, maxPerWindow),
         _sender,
+        _time,
         _logs.CreateLogger<EmailService>());
 
     private static ContactFormModel ValidModel() => new()
@@ -48,6 +50,26 @@ public sealed class EmailServiceTests : IDisposable
         Assert.Equal("Contact Form: Engines", message.Subject);
         Assert.Contains("Name: Ada Lovelace", message.TextBody);
         Assert.Contains("About the analytical one.", message.TextBody);
+    }
+
+    [Fact]
+    public async Task Gives_up_on_a_mail_server_that_stalls()
+    {
+        var service = new EmailService(Options.Create(Settings), new ContactRateLimiter(_time), new StalledSender(), _time,
+            _logs.CreateLogger<EmailService>());
+
+        var send = service.SendContactEmailAsync(ValidModel());
+        _time.Advance(TimeSpan.FromSeconds(29));
+        Assert.False(send.IsCompleted);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send);
+    }
+
+    private sealed class StalledSender : IMailSender
+    {
+        public Task SendAsync(MimeMessage message, CancellationToken cancellationToken = default) =>
+            Task.Delay(Timeout.Infinite, cancellationToken);
     }
 
     // A display name can carry encoded line breaks past the address check, so only the address is used.

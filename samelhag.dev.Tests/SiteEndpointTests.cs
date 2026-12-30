@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using samelhag.dev.Data;
@@ -17,37 +18,52 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
     [MemberData(nameof(Pages))]
     public async Task Every_page_renders(string path)
     {
-        var response = await _client.GetAsync(path);
+        var response = await _client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("<h1", html);
+        // Search engines cut descriptions off at about 160 characters.
+        var description = WebUtility.HtmlDecode(Description().Match(html).Groups[1].Value);
+        Assert.InRange(description.Length, 1, 160);
     }
 
     [Theory]
     [MemberData(nameof(Pages))]
     public async Task Every_page_answers_HEAD(string path)
     {
-        var response = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Head, path));
+        var response = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Head, path), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
+    public async Task Only_the_contact_page_loads_MudBlazor()
+    {
+        foreach (var path in SitePages.All.Select(page => page.Path))
+        {
+            var html = await _client.GetStringAsync(path, TestContext.Current.CancellationToken);
+
+            Assert.Equal(path == "/contact", html.Contains("href=\"_content/MudBlazor/", StringComparison.Ordinal));
+            Assert.Equal(path == "/contact", html.Contains("src=\"_content/MudBlazor/", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public async Task Unknown_paths_get_the_not_found_page_with_a_404()
     {
-        var response = await _client.GetAsync("/no-such-page");
+        var response = await _client.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("noindex", html);
     }
 
     [Fact]
     public async Task Pages_carry_the_security_headers()
     {
-        var response = await _client.GetAsync("/");
+        var response = await _client.GetAsync("/", TestContext.Current.CancellationToken);
         var headers = response.Headers;
 
         var csp = Assert.Single(headers.GetValues("Content-Security-Policy"),
@@ -55,6 +71,7 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
         Assert.Contains("frame-ancestors 'none'", csp);
         Assert.Contains("object-src 'none'", csp);
         Assert.DoesNotContain("unsafe-eval", csp);
+        Assert.DoesNotContain("https:", csp); // everything is served from the site itself
 
         Assert.Equal("nosniff", Assert.Single(headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("DENY", Assert.Single(headers.GetValues("X-Frame-Options")));
@@ -82,7 +99,7 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
     [Fact]
     public async Task Not_found_page_also_gets_the_security_headers()
     {
-        var response = await _client.GetAsync("/no-such-page");
+        var response = await _client.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.Contains("Content-Security-Policy"));
     }
@@ -92,19 +109,61 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
     {
         using var http = factory.CreateClient(new() { BaseAddress = new Uri("http://samelhag.dev"), AllowAutoRedirect = false });
 
-        var response = await http.GetAsync("/");
+        var response = await http.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.True((int)response.StatusCode is >= 300 and < 400);
         Assert.Equal(Uri.UriSchemeHttps, response.Headers.Location?.Scheme);
     }
 
+    [Fact]
+    public async Task Www_redirects_to_the_main_address()
+    {
+        // Plain http, as the app may see it behind the proxy: the target still has to be https.
+        using var www = factory.CreateClient(new() { BaseAddress = new Uri("http://www.samelhag.dev"), AllowAutoRedirect = false });
+
+        var response = await www.GetAsync("/about?view=model", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.PermanentRedirect, response.StatusCode);
+        Assert.Equal("https://samelhag.dev/about?view=model", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Security_txt_has_a_contact_and_a_future_expiry()
+    {
+        var response = await _client.GetAsync("/.well-known/security.txt", TestContext.Current.CancellationToken);
+
+        Assert.Equal("text/plain", response.Content.Headers.ContentType?.MediaType);
+        var lines = (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Split('\n');
+        Assert.Contains("Contact: https://samelhag.dev/contact", lines);
+        var expires = Assert.Single(lines, line => line.StartsWith("Expires: ", StringComparison.Ordinal))["Expires: ".Length..];
+        Assert.InRange(DateTimeOffset.Parse(expires, CultureInfo.InvariantCulture),
+            DateTimeOffset.UtcNow.AddMonths(5), DateTimeOffset.UtcNow.AddYears(1));
+    }
+
+    [Fact]
+    public async Task Every_file_the_stylesheets_name_is_served()
+    {
+        foreach (var (folder, file) in new[] { ("/", "app.css"), ("/lib/katex/", "katex.min.css") })
+        {
+            var css = await _client.GetStringAsync(folder + file, TestContext.Current.CancellationToken);
+            var fonts = FontFile().Matches(css).Select(match => match.Groups[1].Value).ToList();
+            Assert.NotEmpty(fonts);
+            foreach (var font in fonts)
+            {
+                Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync(folder + font, TestContext.Current.CancellationToken)).StatusCode);
+            }
+        }
+    }
+
     [Theory]
+    [InlineData("/lib/katex/katex.min.js")]
+    [InlineData("/lib/katex/auto-render.min.js")]
     [InlineData("/robots.txt")]
     [InlineData("/sitemap.xml")]
     [InlineData("/site.webmanifest")]
-    public async Task Crawler_files_are_served(string path)
+    public async Task Fixed_address_files_are_served(string path)
     {
-        var response = await _client.GetAsync(path);
+        var response = await _client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -120,6 +179,13 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
 
     [GeneratedRegex(@"'nonce-([^']+)'")]
     private static partial Regex NonceInPolicy();
+
+    [GeneratedRegex(@"name=""description"" content=""([^""]*)""")]
+    private static partial Regex Description();
+
+    // KaTeX also lists .woff and .ttf fallbacks, which no supported browser asks for and are not shipped.
+    [GeneratedRegex(@"url\(['""]?([^)'""]+\.woff2)")]
+    private static partial Regex FontFile();
 
     // <script> tags with no src attribute, i.e. the inline ones.
     [GeneratedRegex(@"<script(?![^>]*\ssrc=)[^>]*>")]

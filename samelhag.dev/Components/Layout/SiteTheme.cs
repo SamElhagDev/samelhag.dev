@@ -4,7 +4,7 @@ namespace samelhag.dev.Components.Layout;
 
 /// <summary>
 /// MudBlazor theme mirroring the Copper &amp; Black tokens in wwwroot/app.css, so MudBlazor
-/// components (inputs, drawer, snackbars) match the rest of the site. Keep the two in sync.
+/// components (inputs, snackbars) match the rest of the site. Keep the two in sync.
 /// </summary>
 public static class SiteTheme
 {
@@ -18,11 +18,6 @@ public static class SiteTheme
             Black = "#0e0c0a",
             Background = "#00000000", // transparent so the maze canvas shows through
             Surface = "#1c1916",
-            AppbarBackground = "#131110",
-            AppbarText = "#f5ede0",
-            DrawerBackground = "#131110",
-            DrawerText = "#f5ede0",
-            DrawerIcon = "#a89070",
             Primary = "#f97316",
             PrimaryContrastText = "#1a120b", // dark text on copper: 6.6:1
             Secondary = "#a89070",
@@ -64,9 +59,7 @@ public static class SiteTheme
         },
         LayoutProperties = new LayoutProperties
         {
-            AppbarHeight = "80px",
             DefaultBorderRadius = "2px",
-            DrawerWidthRight = "300px",
         },
     };
 }

@@ -9,10 +9,62 @@
    6 Site chrome · 7 Shared page pieces · 8 Command palette · 9 Blazor
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* ── Fonts ─────────────────────────────────────────────────────────────────
+   IBM Plex, split by character range so a page downloads only what it uses. These are the
+   files and ranges Google Fonts serves, limited to the characters this site has. */
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-weight: 500;
+    font-display: swap;
+    src: url('fonts/ibm-plex-mono-500-symbols.woff2') format('woff2');
+    unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F;
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-weight: 500;
+    font-display: swap;
+    src: url('fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    font-weight: 600;
+    font-display: swap;
+    src: url('fonts/ibm-plex-mono-600-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/ibm-plex-sans-greek.woff2') format('woff2');
+    unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/ibm-plex-sans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ── 1. Tokens ─────────────────────────────────────────────────────────── */
 :root {
     color-scheme: dark;
-    interpolate-size: allow-keywords;
 
     /* Surfaces */
     --bc-bg-deep:     #0e0c0a;
@@ -83,7 +135,6 @@
     --space-6: 2rem;
     --space-7: 3rem;
     --space-8: 4rem;
-    --space-9: 6rem;
     --section-y: clamp(4rem, 2.5rem + 5vw, 7.5rem);
 
     /* Layout */
@@ -91,7 +142,7 @@
     --container-wide:   86rem;
     --container-narrow: 46rem;
     --gutter:           clamp(1rem, 0.5rem + 2.5vw, 2rem);
-    --header-h:         80px;   /* the floating bar plus its margins; keep in sync with SiteTheme.LayoutProperties.AppbarHeight */
+    --header-h:         70px;   /* the floating bar plus its margins; the other sizes follow this block */
     --header-bar:       60rem;
 
     /* Shape & motion */
@@ -102,14 +153,24 @@
     --shadow-overlay: 0 24px 70px rgba(0, 0, 0, 0.55);   /* floating layers only */
 }
 
+@media (orientation: landscape) { :root { --header-h: 60px; } }
+@media (min-width: 600px)       { :root { --header-h: 80px; } }
+
 /* ── 2. Base ───────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    scrollbar-width: thin;
+    -webkit-tap-highlight-color: transparent;
+}
 
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-padding-top: calc(var(--header-h) + var(--space-4));
-    scrollbar-color: var(--bc-border-strong) var(--bc-bg-deep);
+    scrollbar-color: #c4c4c4 transparent;   /* as MudBlazor sets it on the contact page */
     background: var(--bc-bg-deep);
 }
 
@@ -123,6 +184,7 @@ body {
     font-size: var(--text-base);
     font-weight: 400;
     line-height: 1.65;
+    letter-spacing: 0.01071em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -141,7 +203,7 @@ p, figure, blockquote, dl, dd { margin: 0; }
 p { text-wrap: pretty; }
 ul[class], ol[class] { margin: 0; padding: 0; list-style: none; }
 
-/* Plain element specificity: enough to beat MudBlazor's own a { }, low enough for any class to win. */
+/* Plain element specificity: enough to beat MudBlazor's own a { } on the contact page, low enough for any class to win. */
 a {
     color: var(--bc-accent-light);
     text-decoration-line: underline;
@@ -152,12 +214,16 @@ a:where(:hover) { color: var(--bc-text-primary); }
 
 img, picture, video, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button { background: transparent; cursor: pointer; user-select: none; }
 code, kbd, pre, samp { font-family: var(--font-mono); }
 table { border-collapse: collapse; }
 
 ::selection { background: rgba(249, 115, 22, 0.35); color: var(--bc-text-primary); }
 
-:where(a, button, summary, [tabindex], input[type="range"]):focus-visible {
+/* a and button outside :where(), to outrank the outline: none that MudBlazor gives them on the contact page. */
+a:focus-visible,
+button:focus-visible,
+:where(summary, [tabindex], input[type="range"]):focus-visible {
     outline: 2px solid var(--bc-accent-light);
     outline-offset: 3px;
 }
@@ -292,7 +358,6 @@ h1:focus, main:focus { outline: none; }
 .btn--sm    { min-height: 2.25rem; padding: 0.4rem 0.85rem; font-size: var(--text-2xs); }
 .btn--block { width: 100%; }
 
-.btn.is-active,
 .btn[aria-pressed="true"] { --btn-bg: var(--bc-accent-dim); --btn-border: var(--bc-accent); --btn-fg: var(--bc-accent-light); }
 
 .btn:disabled,
@@ -425,48 +490,6 @@ h1:focus, main:focus { outline: none; }
     color: var(--bc-accent-light);
 }
 
-/* Native <details> accordion */
-.disclosure {
-    border: 1px solid var(--bc-border);
-    border-radius: var(--bc-radius);
-    background: var(--bc-bg-surface);
-    transition: border-color var(--dur) var(--ease-out);
-}
-.disclosure + .disclosure { margin-top: var(--space-2); }
-.disclosure:hover,
-.disclosure[open] { border-color: var(--bc-border-strong); }
-
-.disclosure > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: 1rem 1.25rem;
-    color: var(--bc-text-primary);
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-}
-.disclosure > summary::-webkit-details-marker { display: none; }
-.disclosure > summary::after {
-    content: "+";
-    color: var(--bc-accent-light);
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    line-height: 1;
-    transition: transform var(--dur) var(--ease-out);
-}
-.disclosure[open] > summary::after { transform: rotate(45deg); }
-.disclosure__body { padding: 0 1.25rem 1.25rem; color: var(--bc-text-body); }
-
-/* Animated open/close where ::details-content and interpolate-size are supported */
-.disclosure::details-content {
-    block-size: 0;
-    overflow: hidden;
-    transition: block-size 250ms var(--ease-out), content-visibility 250ms allow-discrete;
-}
-.disclosure[open]::details-content { block-size: auto; }
-
 /* Cream surface. Re-points the role tokens, so links, rules, and focus rings stay readable on it. */
 .paper {
     --bc-surface:        var(--bc-paper);
@@ -582,13 +605,22 @@ h1:focus, main:focus { outline: none; }
 }
 .skip-link:focus { transform: none; }
 
-/* Header (MudAppBar): a clear strip holding a compact floating bar. The bar is solid rather
-   than blurred, because a backdrop blur would be recomputed on every frame of the maze behind it. */
-.site-header.mud-appbar {
-    background: transparent;
+/* Header: a clear strip holding a compact floating bar. The bar is solid rather than blurred,
+   because a backdrop blur would be recomputed on every frame of the maze behind it. */
+.site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1300;
     pointer-events: none;
 }
-.site-header .mud-toolbar-appbar { padding-inline: var(--space-3); }
+.site-header__bar {
+    display: flex;
+    align-items: center;
+    height: var(--header-h);
+    padding-inline: var(--space-3);
+}
+/* The contact form's notifications sit inside .site-shell, which the header covers, so they start below it. */
+.mud-snackbar-location-top-right { top: var(--header-h); }
 
 .site-header__inner {
     position: relative;
@@ -787,6 +819,7 @@ h1:focus, main:focus { outline: none; }
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
+    padding-top: var(--header-h);
 }
 .site-main { flex: 1 0 auto; }
 
