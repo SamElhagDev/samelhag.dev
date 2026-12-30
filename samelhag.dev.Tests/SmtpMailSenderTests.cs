@@ -41,13 +41,13 @@ public class SmtpMailSenderTests
 
         var server = Task.Run(async () =>
         {
-            using var client = await listener.AcceptTcpClientAsync();
+            using var client = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
             using var stream = client.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII);
             await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
 
             await writer.WriteLineAsync("220 fake.example ESMTP");
-            while (await reader.ReadLineAsync() is { } line)
+            while (await reader.ReadLineAsync(TestContext.Current.CancellationToken) is { } line)
             {
                 commands.Add(line);
                 if (line.StartsWith("EHLO", StringComparison.OrdinalIgnoreCase))
@@ -65,11 +65,11 @@ public class SmtpMailSenderTests
                     await writer.WriteLineAsync("502 not implemented");
                 }
             }
-        });
+        }, TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAsync<NotSupportedException>(() => CreateSender(port).SendAsync(Message()));
+        await Assert.ThrowsAsync<NotSupportedException>(() => CreateSender(port).SendAsync(Message(), TestContext.Current.CancellationToken));
 
-        await server.WaitAsync(TimeSpan.FromSeconds(10));
+        await server.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Contains(commands, command => command.StartsWith("EHLO", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(commands, command => command.StartsWith("AUTH", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(commands, command => command.StartsWith("MAIL", StringComparison.OrdinalIgnoreCase));
@@ -84,6 +84,6 @@ public class SmtpMailSenderTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
 
-        await Assert.ThrowsAsync<SocketException>(() => CreateSender(port).SendAsync(Message()));
+        await Assert.ThrowsAsync<SocketException>(() => CreateSender(port).SendAsync(Message(), TestContext.Current.CancellationToken));
     }
 }

@@ -53,6 +53,16 @@ jobs:
     - name: Type-check JavaScript
       run: npm run typecheck
 
+    # The site serves its own copy of KaTeX, so a version change in package.json has to reach that copy too.
+    - name: Check the KaTeX copy
+      run: |
+        npm run vendor:katex
+        if [ -n "$(git status --porcelain -- samelhag.dev/wwwroot/lib/katex)" ]; then
+          echo "::error::wwwroot/lib/katex does not match package.json. Run: npm ci && npm run vendor:katex"
+          git status --short -- samelhag.dev/wwwroot/lib/katex
+          exit 1
+        fi
+
     - name: Test with coverage
       run: dotnet test --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory ./coverage
 

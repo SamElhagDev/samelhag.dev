@@ -2,6 +2,8 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+# Third-party copies, kept byte for byte so CI can compare them with their package.
+samelhag.dev/wwwroot/lib/** -text
 
 ###############################################################################
 # Set default behavior for command prompt diff.

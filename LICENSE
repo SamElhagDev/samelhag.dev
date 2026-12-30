@@ -8,8 +8,8 @@ otherwise use any part of it, in whole or in part, without prior written permiss
 holder. Viewing the repository and forking it on GitHub are permitted only to the extent required by
 GitHub's Terms of Service.
 
-Third-party packages used by this project (for example MudBlazor and MailKit) remain under their own
-licenses.
+Third-party packages and files used by this project (for example MudBlazor, MailKit, KaTeX, and the IBM
+Plex fonts) remain under their own licenses.
 
 Version 1.0.0 was released under the GNU Affero General Public License v3.0. Copies of that version
 obtained under that license keep it; this notice applies from version 1.0.1 onward.

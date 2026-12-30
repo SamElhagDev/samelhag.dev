@@ -1,12 +1,14 @@
 {
   "name": "samelhag.dev-tooling",
   "private": true,
-  "description": "Checks for the site's JavaScript. The site itself has no npm dependencies or build step.",
+  "description": "Checks for the site's JavaScript, and the source of its KaTeX copy. The site has no front-end build step.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "validate:simulation": "node samelhag.dev.Tests/Simulation/validate.cjs"
+    "validate:simulation": "node samelhag.dev.Tests/Simulation/validate.cjs",
+    "vendor:katex": "node scripts/vendor-katex.cjs"
   },
   "devDependencies": {
+    "katex": "0.19.5",
     "typescript": "7.1.2"
   }
 }

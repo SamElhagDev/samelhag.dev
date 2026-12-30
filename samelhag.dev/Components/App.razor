@@ -12,13 +12,17 @@
     <meta name="author" content="@SiteInfo.Name" />
     <ResourcePreloader />
 
-    @* IBM Plex Sans (variable) for text and headings, IBM Plex Mono for code and labels. *@
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400..700&display=swap" />
+    @* IBM Plex Sans (variable) for text and headings, IBM Plex Mono for code and labels, declared in app.css.
+       The preload URL has to match the one there, so it is not fingerprinted. *@
+    <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
 
-    @* MudBlazor first, so the site's own styles win on specificity alone. *@
-    <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
+    @* Only the contact form uses MudBlazor. Its stylesheet comes first, so the site's own styles win on specificity
+       alone. Its two files are linked without @Assets: publishing makes no compressed version for their
+       fingerprinted addresses, only for these. *@
+    @if (UsesMudBlazor)
+    {
+        <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    }
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["samelhag.dev.styles.css"]" />
 
@@ -41,7 +45,10 @@
     <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
-    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    @if (UsesMudBlazor)
+    {
+        <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    }
     <script src="@Assets["js/site-interop.js"]"></script>
     <script src="@Assets["js/heat-physics.js"]"></script>
     <script src="@Assets["js/heatSimulation.js"]"></script>
@@ -57,6 +64,9 @@
 
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
+
+    // site-interop.js makes links to this page load it in full, because enhanced navigation would not run the script.
+    private bool UsesMudBlazor => HttpContext?.Request.Path.StartsWithSegments("/contact") == true;
 
     // Per-request CSP nonce, set by the security-header middleware (Hosting/SecurityHeaders.cs).
     private string? Nonce => CspNonce.From(HttpContext);

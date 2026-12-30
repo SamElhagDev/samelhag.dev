@@ -9,8 +9,12 @@ public class EmailService(
     IOptions<EmailSettings> options,
     ContactRateLimiter rateLimiter,
     IMailSender sender,
+    TimeProvider time,
     ILogger<EmailService> logger) : IEmailService
 {
+    // A visitor is watching the form, and MailKit alone would wait minutes on a stalled server.
+    private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
+
     private readonly EmailSettings _settings = options.Value;
 
     public async Task<ContactSendResult> SendContactEmailAsync(ContactFormModel model)
@@ -25,7 +29,8 @@ public class EmailService(
             return ContactSendResult.RateLimited;
         }
 
-        await sender.SendAsync(BuildMessage(model));
+        using var timeout = new CancellationTokenSource(SendTimeout, time);
+        await sender.SendAsync(BuildMessage(model), timeout.Token);
         ContactLog.Sent(logger);
         return ContactSendResult.Sent;
     }

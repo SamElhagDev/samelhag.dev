@@ -20,9 +20,12 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
 
 - **Pages render statically** (prerendered HTML, enhanced navigation between pages). The only interactive
   component is `Components/Pages/Contact.razor` (`@rendermode InteractiveServer`), which also hosts the
-  MudBlazor popover and snackbar providers. Don't add a global render mode back.
+  MudBlazor theme, popover, and snackbar providers. Don't add a global render mode back.
+- **MudBlazor is for the contact page only**: `App.razor` links its CSS and script there and nowhere else, so the layout and
+  every other page are plain HTML and `app.css`. `site-interop.js` makes links to `/contact` load in full, because
+  enhanced navigation would not run the script. (Its icon strings are fine anywhere.)
 - **Client behaviour lives in `wwwroot/js`**:
-  - `site-interop.js`: skip link, mobile drawer, focus on the new page's `h1` after navigation, and per-page setup on
+  - `site-interop.js`: skip link, full loads for contact links, mobile drawer, focus on the new page's `h1` after navigation, and per-page setup on
     first load and on Blazor's `enhancedload` (starts the simulation, typesets KaTeX, counts up
     `[data-count]` figures).
   - `heat-physics.js`: the solver alone (panel-method flow + finite-difference heat), no DOM. The browser gets it as
@@ -38,7 +41,7 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   projects in `Data/Projects.cs`, copy in the `.razor` files. Years of experience come from the start date in
   `Data/Tenure.cs`; never write the number into copy.
 - **Program.cs stays a list of steps**: security headers are in `Hosting/SecurityHeaders.cs`, HEAD support in
-  `Hosting/HeadRequests.cs`, the email pipeline in `Services/ContactFormServices.cs`.
+  `Hosting/HeadRequests.cs`, the www redirect in `Hosting/CanonicalHost.cs`, the email pipeline in `Services/ContactFormServices.cs`.
 - **Build settings are shared**: `Directory.Build.props` (analyzers, warnings as errors) and `Directory.Packages.props`
   (every NuGet version). Add a package version there, not in a .csproj.
 - **Theme in two places**: CSS custom properties in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs`
@@ -56,7 +59,9 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   circuit can be driven directly). Every message goes out through one SMTP account. Log lines go in `Services/ContactLog.cs`;
   never log anything a visitor typed, including their email address.
 - **CSP:** `Hosting/SecurityHeaders.cs` sends a Content-Security-Policy with a per-request nonce (`Services/CspNonce.cs`).
-  Inline scripts need `nonce="@Nonce"` (see `App.razor`); new third-party script or font hosts must be added to the policy.
+  Inline scripts need `nonce="@Nonce"` (see `App.razor`); the policy allows no third-party hosts, so serve
+  scripts and fonts from `wwwroot`. KaTeX (`lib/katex`) and IBM Plex (`fonts`, declared in `app.css`) are copies kept with
+  their licenses. KaTeX's version is in `package.json`; after changing it run `npm ci && npm run vendor:katex`, or CI fails. A character outside the ranges in `app.css` needs its font file added.
 - **Copy:** first person, specific, no filler. Don't add claims about Sam that aren't already on the site or in his repositories.
 - **Packages:** add versions to `Directory.Packages.props`. Warnings fail the build, so fix them rather than suppress them,
   unless there's a reason worth a comment (see `ASPIRE010` in the AppHost project).

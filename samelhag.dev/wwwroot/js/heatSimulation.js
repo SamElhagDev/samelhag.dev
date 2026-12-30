@@ -8,15 +8,22 @@
     const { GRID_W, GRID_H, CELL, CHORD, PIVOT_COL, RHO, CP, MU, SPEED_OF_SOUND } = physics;
     const { buildFlow, stableTimeStep, step, nusselt, toWorld } = physics;
 
+    const READOUT_HINT = 'Point at or touch the canvas to see the temperature';
+
     window.HeatSimulation = {
         physics,
         _animationId: null,
         _canvas: null,
+        _observer: null,
 
         dispose: function () {
             if (this._animationId) {
                 cancelAnimationFrame(this._animationId);
                 this._animationId = null;
+            }
+            if (this._observer) {
+                this._observer.disconnect();
+                this._observer = null;
             }
             this._canvas = null;
         },
@@ -109,9 +116,9 @@
                 dt = stableTimeStep(flow, params.airspeed, params.alpha);
             }
 
-            // ── Hover readout ──
+            // ── Temperature readout, under a mouse or a finger ──
             if (els.hover) {
-                canvas.addEventListener('mousemove', function (e) {
+                const readTemperature = function (e) {
                     const rect = canvas.getBoundingClientRect();
                     const j = Math.floor((e.clientX - rect.left) / rect.width * GRID_W);
                     const i = Math.floor((e.clientY - rect.top) / rect.height * GRID_H);
@@ -129,9 +136,12 @@
                         : '|V| = ' + speed.toFixed(0) + ' m/s';
                     els.hover.textContent = 'T = ' + T.toFixed(1) + ' K (' + (T - 273.15).toFixed(1) + ' °C) · x = ' +
                         x.toFixed(2) + ' m, y = ' + y.toFixed(2) + ' m from the leading edge · ' + where;
-                });
-                canvas.addEventListener('mouseleave', function () {
-                    els.hover.textContent = 'Hover over the canvas to see the temperature';
+                };
+                canvas.addEventListener('pointerdown', readTemperature);
+                canvas.addEventListener('pointermove', readTemperature);
+                canvas.addEventListener('pointerleave', function (e) {
+                    // Lifting a finger also ends in pointerleave; keep that reading on screen.
+                    if (e.pointerType === 'mouse') els.hover.textContent = READOUT_HINT;
                 });
             }
 
@@ -292,16 +302,39 @@
                 });
             }
 
+            // Work stops while neither the canvas nor the statistics are on screen, and a paused picture is
+            // redrawn only after a control changes it.
+            const statsList = document.querySelector('.sim-stats');
+            const onScreen = new Set([/** @type {Element} */ (canvas)]);      // assume visible until the observer reports
+            this._observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) onScreen.add(entry.target); else onScreen.delete(entry.target);
+                });
+            });
+            this._observer.observe(canvas);
+            if (statsList) this._observer.observe(statsList);
+
+            let needsDraw = true;
+            const controls = document.querySelector('.sim-panel');
+            if (controls) {
+                ['input', 'click'].forEach(function (type) {
+                    controls.addEventListener(type, function () { needsDraw = true; });
+                });
+            }
+
             function animate() {
                 // Enhanced navigation swaps the page without a reload; stop once our canvas is gone.
                 if (!canvas.isConnected) {
                     if (self._canvas === canvas) self.dispose();
                     return;
                 }
+                self._animationId = requestAnimationFrame(animate);
+                if (onScreen.size === 0) return;
                 if (pendingAoA !== null && pendingFrames-- <= 0) {
+                    needsDraw = true;
                     setAngleOfAttack(pendingAoA);
                     pendingAoA = null;
-                    if (els.hover) els.hover.textContent = 'Hover over the canvas to see the temperature';
+                    if (els.hover) els.hover.textContent = READOUT_HINT;
                 }
                 if (!params.paused) {
                     const start = performance.now();
@@ -314,10 +347,12 @@
                         steps++;
                     } while (steps < MAX_STEPS_PER_FRAME && performance.now() - start < STEP_BUDGET_MS);
                     advanceTracers();
+                } else if (!needsDraw) {
+                    return;
                 }
+                needsDraw = false;
                 render();
                 updateStats();
-                self._animationId = requestAnimationFrame(animate);
             }
 
             // ── Controls ──

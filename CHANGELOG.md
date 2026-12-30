@@ -4,6 +4,55 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 2.0.1 (2026-12-30)
+
+A faster first visit, with fonts and formulas now served from the site itself, and fixes to the formulas and the contact form.
+
+### Changed
+
+- **Fonts and KaTeX are served from samelhag.dev** instead of Google Fonts and jsDelivr, so reading the site no longer
+  contacts either one. The Content-Security-Policy now allows scripts, styles, and fonts from the site only.
+- **Faster first visit:** only the contact page loads MudBlazor's stylesheet and script now, about 134 KB less on every
+  other page, and the contact page gets them in their smaller compressed form.
+- **The simulation rests** while it is off screen, and stops redrawing while it is paused.
+- **The simulation on phones:** touching the canvas shows the temperature there, and the sliders are easier to grab.
+- **The background** draws its maze once and reuses it, instead of redrawing every line in every frame.
+- **Contact form:** the cursor goes to the first field that needs fixing, and sending gives up after 30 seconds if the mail
+  server does not answer.
+- **Enter** sends the contact form from any field but the message.
+- **Search (Ctrl+K)** tells screen readers which result is selected.
+- Search engine descriptions on the project pages fit the length search engines show.
+- **www.samelhag.dev** redirects to samelhag.dev, keeping the path, instead of serving a second copy of the site.
+
+### Fixed
+
+- Links and buttons show an outline again when you reach them with the keyboard; MudBlazor's styles had been hiding it.
+- Copy email address (Ctrl+K) shows the address if the browser refuses to copy, instead of saying it was copied.
+- Formulas no longer appear twice on the simulation page when you reach it from another page with formulas.
+- The contact form's notifications appear below the header instead of partly behind it.
+
+### Security
+
+- **`/.well-known/security.txt`** says where to report a vulnerability.
+- **CodeQL** scans the C#, the JavaScript, and the workflows on every pull request, every merge, and once a week.
+
+### Deployment
+
+- A deploy empties the site folder after backing it up, so files removed from the repository no longer stay on the
+  server. It lists the files it drops.
+- The check after a deploy also loads the stylesheets, a font, and KaTeX.
+- The .NET SDK is pinned to 10.0 in `global.json`, and CI checks that the site's KaTeX copy matches `package.json`.
+
+### Removed
+
+- An unused profile photo, unused styles, and an unused Entity Framework tool manifest.
+
+### Dependencies
+
+- KaTeX 0.19.5, and the tests moved from xunit 2.9.3 to xunit v3 4.0.4.
+- Dropped Microsoft.Extensions.Http.Resilience and ServiceDiscovery, which the site never used, and the MessagePack pin in
+  the AppHost, since the version Aspire asks for has no known vulnerability.
+
 ## 2.0.0 (2026-12-29)
 
 A redesign that brings the site in line with [bytecraft.us](https://bytecraft.us), and security updates. No URL changes.

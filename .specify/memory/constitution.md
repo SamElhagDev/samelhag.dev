@@ -38,9 +38,9 @@ Deferred TODOs: none
 
 # Project Constitution: Sam Elhag Personal Portfolio
 
-**Version:** 2.0.0
+**Version:** 2.0.1
 **Ratification Date:** 2026-02-19
-**Last Amended:** 2026-11-29
+**Last Amended:** 2026-12-30
 **Status:** Active
 
 ---
@@ -59,9 +59,9 @@ visitors to learn about and contact him.
 |---|---|---|
 | Runtime | .NET | 10 |
 | UI Framework | Blazor Web App | Static server rendering with enhanced navigation; Interactive Server only where a page needs it (today, the contact form) |
-| Component Library | MudBlazor | 9.x, the sole component library |
+| Component Library | MudBlazor | 9.x, the sole component library, loaded only on the contact page |
 | Styling | Custom CSS | Design tokens in `wwwroot/app.css`, mirrored in `Components/Layout/SiteTheme.cs` |
-| Math Rendering | KaTeX | From jsDelivr with SRI hashes, loaded only on pages with formulas |
+| Math Rendering | KaTeX | Served from `wwwroot/lib/katex`, loaded only on pages with formulas |
 | Local Orchestration | .NET Aspire | 13.x AppHost and service defaults (OpenTelemetry, health checks) |
 | CI | GitHub Actions | `ci.yml` on GitHub-hosted runners for every pull request and push to `main` |
 | Deployment Target | IIS | Published releases deployed by `deploy.yml` on a self-hosted Windows runner, behind nginx |
@@ -258,3 +258,4 @@ amendment:
 | 1.0.0 | 2026-02-19 | Sam Elhag | Initial ratification |
 | 1.1.0 | 2026-02-20 | Sam Elhag | Named NACA 0012 showcase; listed approved JS modules; clarified Blazor render mode and build command; added Bootstrap and KaTeX to stack; relaxed line-limit for simulation pages |
 | 2.0.0 | 2026-11-29 | Sam Elhag | Static rendering by default; approved scripts, routes, stack, and deployment brought in line with the site; About and Contact requirements match the current pages; solver numbers must be validated; CI quality gates, pull requests, and deploy-by-release added |
+| 2.0.1 | 2026-12-30 | Sam Elhag | KaTeX is served from the site instead of jsDelivr |

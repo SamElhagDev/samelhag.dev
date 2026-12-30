@@ -32,12 +32,12 @@ public static class SecurityHeaders
 
     // script-src needs no 'unsafe-eval': that is a Blazor WebAssembly requirement, not Server.
     // style-src does need 'unsafe-inline', because MudBlazor and Blazor's own reconnect overlay
-    // both set styles directly on elements. jsdelivr is KaTeX, loaded on demand with SRI hashes.
+    // both set styles directly on elements.
     private static string ContentSecurityPolicy(string nonce) => string.Join("; ",
         "default-src 'self'",
-        $"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-        "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net",
+        $"script-src 'self' 'nonce-{nonce}'",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' data:",
         "connect-src 'self'",
         "frame-ancestors 'none'",
