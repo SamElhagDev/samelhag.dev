@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using samelhag.dev.Data;
 
 namespace samelhag.dev.Tests;
@@ -113,6 +115,36 @@ public partial class SiteEndpointTests(SiteFactory factory) : IClassFixture<Site
 
         Assert.True((int)response.StatusCode is >= 300 and < 400);
         Assert.Equal(Uri.UriSchemeHttps, response.Headers.Location?.Scheme);
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("192.0.2.10", true)]    // the configured proxy
+    [InlineData("203.0.113.9", false)]
+    public async Task Only_the_proxy_can_say_the_visitor_used_https(string sender, bool trusted)
+    {
+        await using var site = factory.WithWebHostBuilder(builder => builder.UseSetting("ReverseProxyAddress", "192.0.2.10"));
+
+        var context = await site.Server.SendAsync(request =>
+        {
+            request.Request.Method = HttpMethods.Get;
+            request.Request.Scheme = Uri.UriSchemeHttp;
+            request.Request.Host = new HostString("samelhag.dev");
+            request.Request.Path = "/contact";
+            request.Request.Headers["X-Forwarded-Proto"] = Uri.UriSchemeHttps;
+            request.Connection.RemoteIpAddress = IPAddress.Parse(sender);
+        }, TestContext.Current.CancellationToken);
+
+        if (trusted)
+        {
+            Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+            Assert.Contains("; secure", context.Response.Headers.SetCookie.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("max-age=15768000; includeSubDomains; preload", context.Response.Headers.StrictTransportSecurity.ToString());
+        }
+        else
+        {
+            Assert.Equal(StatusCodes.Status307TemporaryRedirect, context.Response.StatusCode);
+        }
     }
 
     [Fact]

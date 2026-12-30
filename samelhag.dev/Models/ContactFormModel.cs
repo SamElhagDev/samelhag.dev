@@ -15,7 +15,7 @@ public class ContactFormModel
     public string LastName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Email is required")]
-    [EmailAddress(ErrorMessage = "Invalid email address")]
+    [UsableEmailAddress]
     [MaxLength(254, ErrorMessage = "Email cannot exceed 254 characters")] // RFC 5321 path limit
     public string Email { get; set; } = string.Empty;
 

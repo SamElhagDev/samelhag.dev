@@ -101,6 +101,23 @@ public sealed class EmailServiceTests : IDisposable
         Assert.Empty(_sender.Sent);
     }
 
+    // These pass [EmailAddress], but MimeKit can't parse them.
+    [Theory]
+    [InlineData("jane@example.com,")]
+    [InlineData("jane@example..com")]
+    [InlineData("jane.@example.com")]
+    [InlineData("jane doe@example.com")]
+    public async Task An_unusable_address_is_rejected_without_using_a_rate_limit_slot(string email)
+    {
+        var service = CreateService(maxPerWindow: 1);
+        var model = ValidModel();
+        model.Email = email;
+
+        await Assert.ThrowsAsync<ValidationException>(() => service.SendContactEmailAsync(model));
+
+        Assert.Equal(ContactSendResult.Sent, await service.SendContactEmailAsync(ValidModel()));
+    }
+
     [Fact]
     public async Task Rejects_oversized_messages_that_skip_the_form()
     {
