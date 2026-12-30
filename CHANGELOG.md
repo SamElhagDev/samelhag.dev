@@ -4,6 +4,30 @@ All notable changes to samelhag.dev. Versions follow [Semantic Versioning](https
 website: a major version removes or renames URLs (or is a redesign), a minor version adds something visitors
 can see, and a patch fixes something.
 
+## 2.0.2 (2026-12-30)
+
+Fixes to the contact form, the simulation's controls, and the background, and safer deployments.
+
+### Fixed
+
+- **Contact form:** double-clicking Send no longer sends the message twice.
+- **Contact form:** the fields wait until the form is ready, so text typed while the page loads is no longer lost.
+- **Contact form:** a mistyped address such as `jane@example..com` is pointed out in the field, instead of failing with a
+  general error after sending.
+- **The simulation's controls** keep showing the values in use when a link leads back to the same page.
+- **The background** no longer disappears when a link leads to the simulation page, when the window is resized there, or
+  after following links with reduced motion turned on.
+
+### Security
+
+- The site recognizes HTTPS behind its reverse proxy, so the anti-forgery cookie is marked `Secure`, and it sends the same
+  HSTS policy as the proxy.
+
+### Deployment
+
+- The automatic rollback works when the app pool is already stopped, and also runs when a deploy is cancelled or times out.
+- `ReverseProxyAddress` names the proxy's IP address when it runs on another machine.
+
 ## 2.0.1 (2026-12-30)
 
 A faster first visit, with fonts and formulas now served from the site itself, and fixes to the formulas and the contact form.

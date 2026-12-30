@@ -15,6 +15,7 @@
         _animationId: null,
         _canvas: null,
         _observer: null,
+        _showControls: null,
 
         dispose: function () {
             if (this._animationId) {
@@ -28,10 +29,17 @@
             this._canvas = null;
         },
 
-        /** Starts the simulation on #simulationCanvas. Safe to call repeatedly: a running instance on the same canvas is kept. */
+        /**
+         * Starts the simulation on #simulationCanvas. Safe to call repeatedly: a running instance on the same canvas is
+         * kept, and its values are written back to the controls, which navigation resets to the server's defaults.
+         */
         init: function () {
             const canvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById('simulationCanvas'));
-            if (!canvas || (canvas === this._canvas && this._animationId)) return;
+            if (!canvas) return;
+            if (canvas === this._canvas && this._animationId) {
+                this._showControls();
+                return;
+            }
             this.dispose();
             this._canvas = canvas;
 
@@ -43,12 +51,17 @@
             const scale = width / 2800;
             const self = this;
 
+            // From the sliders, because a browser can restore their last positions on reload.
+            const sliderValue = function (id, fallback) {
+                const slider = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
+                return slider ? parseFloat(slider.value) : fallback;
+            };
             const params = {
-                alpha: 0.25,
-                airspeed: 50,
-                surfaceTemp: 500,
+                alpha: sliderValue('alphaSlider', 0.25),
+                airspeed: sliderValue('airspeedSlider', 50),
+                surfaceTemp: sliderValue('tempSlider', 500),
                 ambientTemp: 288,
-                angleOfAttack: 5,
+                angleOfAttack: sliderValue('aoaSlider', 5),
                 paused: false,
                 showMath: false,
                 showStreamlines: true,
@@ -356,14 +369,22 @@
             }
 
             // ── Controls ──
-            function bindSlider(id, outputId, format, onChange) {
+            const showSliders = [];
+            function bindSlider(id, outputId, format, current, onChange) {
                 const slider = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
                 if (!slider) return;
-                slider.addEventListener('input', function () {
-                    const value = parseFloat(slider.value);
+                const label = function (value) {
                     const output = document.getElementById(outputId);
                     if (output) output.textContent = format(value);
+                };
+                slider.addEventListener('input', function () {
+                    const value = parseFloat(slider.value);
+                    label(value);
                     onChange(value);
+                });
+                showSliders.push(function () {
+                    slider.value = String(current());
+                    label(current());
                 });
             }
 
@@ -372,20 +393,20 @@
             }
 
             // Diffusivity and airspeed change the transport, not the geometry: the field keeps evolving.
-            bindSlider('alphaSlider', 'alphaValue', function (x) { return x.toFixed(2); }, function (x) {
+            bindSlider('alphaSlider', 'alphaValue', function (x) { return x.toFixed(2); }, function () { return params.alpha; }, function (x) {
                 params.alpha = x;
                 updateTimeStep();
             });
-            bindSlider('airspeedSlider', 'airspeedValue', String, function (x) {
+            bindSlider('airspeedSlider', 'airspeedValue', String, function () { return params.airspeed; }, function (x) {
                 params.airspeed = x;
                 updateTimeStep();
                 showMach();
             });
             // θ is independent of the wall temperature, so only the colour scale and readouts change.
-            bindSlider('tempSlider', 'tempValue', String, function (x) { params.surfaceTemp = x; });
+            bindSlider('tempSlider', 'tempValue', String, function () { return params.surfaceTemp; }, function (x) { params.surfaceTemp = x; });
             // A new angle means new geometry. The panel solve takes about half a second, so the label
             // tracks the drag and the flow is re-solved (and the field restarted) when the slider is released.
-            bindSlider('aoaSlider', 'aoaValue', String, function () { });
+            bindSlider('aoaSlider', 'aoaValue', String, function () { return pendingAoA ?? params.angleOfAttack; }, function () { });
             const aoaSlider = /** @type {HTMLInputElement | null} */ (document.getElementById('aoaSlider'));
             if (aoaSlider) {
                 aoaSlider.addEventListener('change', function () {
@@ -395,31 +416,33 @@
                 });
             }
 
-            function setPressed(button, pressed) {
-                button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const toggleMathBtn = document.getElementById('toggleMathBtn');
+            const toggleStreamBtn = document.getElementById('toggleStreamBtn');
+            function showButtons() {
+                if (pauseBtn) pauseBtn.textContent = params.paused ? 'Resume' : 'Pause';
+                if (toggleMathBtn) toggleMathBtn.setAttribute('aria-pressed', String(params.showMath));
+                if (toggleStreamBtn) toggleStreamBtn.setAttribute('aria-pressed', String(params.showStreamlines));
             }
 
-            const pauseBtn = document.getElementById('pauseBtn');
             if (pauseBtn) {
                 pauseBtn.addEventListener('click', function () {
                     params.paused = !params.paused;
-                    pauseBtn.textContent = params.paused ? 'Resume' : 'Pause';
+                    showButtons();
                 });
             }
             const resetBtn = document.getElementById('resetBtn');
             if (resetBtn) resetBtn.addEventListener('click', resetTemperature);
-            const toggleMathBtn = document.getElementById('toggleMathBtn');
             if (toggleMathBtn) {
                 toggleMathBtn.addEventListener('click', function () {
                     params.showMath = !params.showMath;
-                    setPressed(toggleMathBtn, params.showMath);
+                    showButtons();
                 });
             }
-            const toggleStreamBtn = document.getElementById('toggleStreamBtn');
             if (toggleStreamBtn) {
                 toggleStreamBtn.addEventListener('click', function () {
                     params.showStreamlines = !params.showStreamlines;
-                    setPressed(toggleStreamBtn, params.showStreamlines);
+                    showButtons();
                 });
             }
 
@@ -428,7 +451,13 @@
                 spawn(p, true);
                 particles.push(p);
             }
-            showMach();
+            this._showControls = function () {
+                showSliders.forEach(function (show) { show(); });
+                showButtons();
+                showMach();
+                needsDraw = true;   // the statistics were reset too
+            };
+            this._showControls();
             setAngleOfAttack(params.angleOfAttack);
             animate();
         },

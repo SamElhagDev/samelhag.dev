@@ -126,7 +126,8 @@ jobs:
       run: |
         Import-Module WebAdministration
         Stop-WebSite -Name $env:SITE_NAME
-        Stop-WebAppPool -Name $env:APP_POOL
+        # Stopping a stopped pool is an error, and one left stopped by an earlier run shouldn't block this one.
+        if ((Get-WebAppPoolState -Name $env:APP_POOL).Value -notin 'Stopped', 'Stopping') { Stop-WebAppPool -Name $env:APP_POOL }
         $timeout = 120
         $elapsed = 0
         while ((Get-WebAppPoolState -Name $env:APP_POOL).Value -ne "Stopped") {
@@ -174,13 +175,15 @@ jobs:
         }
       shell: powershell
 
+    # Also after a cancel or a timeout, which can leave the site stopped and its folder empty.
     - name: Roll back to previous deployment
-      if: failure() && steps.backup.outcome == 'success'
+      if: (failure() || cancelled()) && steps.backup.outcome == 'success'
       run: |
         Import-Module WebAdministration
         if (-not (Test-Path $env:BACKUP_PATH)) { throw "No backup to restore" }
         Stop-WebSite -Name $env:SITE_NAME
-        Stop-WebAppPool -Name $env:APP_POOL
+        # The pool is already stopped if the deploy failed part way, and stopping it again is an error.
+        if ((Get-WebAppPoolState -Name $env:APP_POOL).Value -notin 'Stopped', 'Stopping') { Stop-WebAppPool -Name $env:APP_POOL }
         $elapsed = 0
         while ((Get-WebAppPoolState -Name $env:APP_POOL).Value -ne "Stopped" -and $elapsed -lt 120) { Start-Sleep -Seconds 1; $elapsed++ }
         Remove-Item "$env:SITE_PATH\*" -Recurse -Force

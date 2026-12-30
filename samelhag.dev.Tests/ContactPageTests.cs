@@ -87,6 +87,20 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(type, Render<Contact>().Find("form button").GetAttribute("type"));
     }
 
+    // Anything typed into the prerendered fields is lost when the circuit replaces them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fields_accept_typing_only_once_the_page_is_interactive(bool interactive)
+    {
+        SetRendererInfo(new RendererInfo(interactive ? "Server" : "Static", interactive));
+
+        var fields = Fields(Render<Contact>());
+
+        Assert.Equal(5, fields.Count);
+        Assert.All(fields, field => Assert.Equal(!interactive, field.HasAttribute("disabled")));
+    }
+
     [Fact]
     public async Task An_empty_form_is_not_sent()
     {
@@ -102,11 +116,13 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("First name is required", page.Markup);
     }
 
-    [Fact]
-    public async Task An_invalid_email_address_is_not_sent()
+    [Theory]
+    [InlineData("not-an-address")]
+    [InlineData("jane@example..com")]
+    public async Task An_invalid_email_address_is_not_sent(string email)
     {
         var page = await RenderReadyFormAsync();
-        await Fields(page)[2].ChangeAsync(new ChangeEventArgs { Value = "not-an-address" });
+        await Fields(page)[2].ChangeAsync(new ChangeEventArgs { Value = email });
 
         await SubmitAsync(page);
 
@@ -254,6 +270,23 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
         Assert.Contains("Send message", done.TextContent);
     }
 
+    [Fact]
+    public async Task A_double_click_sends_one_message()
+    {
+        var pending = new TaskCompletionSource<ContactSendResult>();
+        _email.Pending = pending.Task;
+        var page = await RenderReadyFormAsync();
+
+        // The same element twice, as when both clicks leave the browser before it hears the button is disabled.
+        var button = page.Find("button.contact-form__submit");
+        var first = button.ClickAsync(new MouseEventArgs());
+        var second = button.ClickAsync(new MouseEventArgs());
+        pending.SetResult(ContactSendResult.Sent);
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, _email.Calls);
+    }
+
     ValueTask IAsyncLifetime.InitializeAsync() => ValueTask.CompletedTask;
 
     // MudBlazor's services are async-disposable only, which xUnit's synchronous Dispose can't handle.
@@ -271,8 +304,11 @@ public sealed class ContactPageTests : BunitContext, IAsyncLifetime
 
         public int RateLimitedAttempts { get; private set; }
 
+        public int Calls { get; private set; }
+
         public Task<ContactSendResult> SendContactEmailAsync(ContactFormModel model)
         {
+            Calls++;
             if (Failure is not null)
             {
                 return Task.FromException<ContactSendResult>(Failure);

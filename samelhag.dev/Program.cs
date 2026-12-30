@@ -9,17 +9,18 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddMudServices();
 builder.Services.AddContactForm(builder.Configuration);
+builder.Services.AddReverseProxy(builder.Configuration);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders(); // first, so everything after it sees the visitor's scheme
 app.MapDefaultEndpoints();
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

@@ -41,7 +41,7 @@ dotnet run --project samelhag.dev.AppHost  # same site plus the Aspire dashboard
   projects in `Data/Projects.cs`, copy in the `.razor` files. Years of experience come from the start date in
   `Data/Tenure.cs`; never write the number into copy.
 - **Program.cs stays a list of steps**: security headers are in `Hosting/SecurityHeaders.cs`, HEAD support in
-  `Hosting/HeadRequests.cs`, the www redirect in `Hosting/CanonicalHost.cs`, the email pipeline in `Services/ContactFormServices.cs`.
+  `Hosting/HeadRequests.cs`, the www redirect in `Hosting/CanonicalHost.cs`, what nginx may tell the app in `Hosting/ReverseProxy.cs`, the email pipeline in `Services/ContactFormServices.cs`.
 - **Build settings are shared**: `Directory.Build.props` (analyzers, warnings as errors) and `Directory.Packages.props`
   (every NuGet version). Add a package version there, not in a .csproj.
 - **Theme in two places**: CSS custom properties in `wwwroot/app.css` and `Components/Layout/SiteTheme.cs`

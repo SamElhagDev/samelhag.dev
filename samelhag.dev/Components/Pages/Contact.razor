@@ -1,7 +1,6 @@
 @page "/contact"
 @* The only interactive page on the site: the form validates and sends over a Blazor circuit. *@
 @rendermode InteractiveServer
-@using System.ComponentModel.DataAnnotations
 @using samelhag.dev.Models
 @using samelhag.dev.Services
 @inject ISnackbar Snackbar
@@ -27,18 +26,19 @@
         <section class="card" aria-labelledby="form-title">
             <h2 id="form-title" class="card__title contact-card__title">Send a message</h2>
 
+            @* Disabled until the circuit connects: it replaces the prerendered fields, and anything typed in them. *@
             <MudForm @ref="_form" SuppressImplicitSubmission="false">
                 <div class="contact-form__grid">
-                    <MudTextField @ref="_fields[0]" @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined" MaxLength="100"
+                    <MudTextField @ref="_fields[0]" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_model.FirstName" Label="First name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="First name is required" autocomplete="given-name" />
-                    <MudTextField @ref="_fields[1]" @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
+                    <MudTextField @ref="_fields[1]" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_model.LastName" Label="Last name" Variant="Variant.Outlined" MaxLength="100"
                                   Required="true" RequiredError="Last name is required" autocomplete="family-name" />
-                    <MudTextField @ref="_fields[2]" @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
+                    <MudTextField @ref="_fields[2]" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email"
                                   MaxLength="254" Required="true" RequiredError="Email is required" autocomplete="email" Class="span-full"
-                                  Validation="@(new EmailAddressAttribute { ErrorMessage = "Invalid email address" })" />
-                    <MudTextField @ref="_fields[3]" @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
+                                  Validation="@(new UsableEmailAddressAttribute())" />
+                    <MudTextField @ref="_fields[3]" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_model.Subject" Label="Subject" Variant="Variant.Outlined" MaxLength="200"
                                   Required="true" RequiredError="Subject is required" Class="span-full" />
-                    <MudTextField @ref="_fields[4]" @bind-Value="_model.Message" Label="Message" Variant="Variant.Outlined" Lines="6" MaxLength="10000"
+                    <MudTextField @ref="_fields[4]" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_model.Message" Label="Message" Variant="Variant.Outlined" Lines="6" MaxLength="10000"
                                   Required="true" RequiredError="Message is required" Class="span-full" />
                 </div>
 
@@ -116,6 +116,25 @@
 
     private async Task SubmitAsync()
     {
+        // A second click can arrive before the browser hears that the button is disabled.
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            await ValidateAndSendAsync();
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task ValidateAndSendAsync()
+    {
         await _form!.ValidateAsync();
 
         if (!_form.IsValid)
@@ -153,7 +172,6 @@
             return;
         }
 
-        _isSubmitting = true;
         try
         {
             var result = await EmailService.SendContactEmailAsync(_model);
@@ -172,10 +190,6 @@
         {
             ContactLog.SendFailed(Logger, ex);
             Snackbar.Add("Something went wrong sending your message. Please try again later.", Severity.Error);
-        }
-        finally
-        {
-            _isSubmitting = false;
         }
     }
 

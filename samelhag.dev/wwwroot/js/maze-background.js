@@ -111,6 +111,8 @@ function initMazeBackground() {
   // Listen for Blazor navigation events
   if (window.Blazor) {
     window.Blazor.addEventListener('enhancednavigationstart', lockNavigationResize);
+    // Navigation strips the canvas's size, which clears it, and a loop that is holding still won't repaint it.
+    window.Blazor.addEventListener('enhancedload', function () { drawFrame(); });
   }
   // Also listen for standard navigation
   window.addEventListener('popstate', lockNavigationResize);
@@ -421,7 +423,7 @@ function initMazeBackground() {
     resizeTimeout = setTimeout(function () {
       if (doResize(false)) {
         rebuildAll();
-        if (!animationId) drawFrame(); // still background: repaint at the new size
+        drawFrame(); // resizing cleared the canvas, and the loop may be holding still
       }
     }, 1000);
   });

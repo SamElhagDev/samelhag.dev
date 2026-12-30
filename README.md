@@ -149,7 +149,7 @@ Changes reach `main` only through pull requests (merge commit, squash, or rebase
 
 1. **Package** (GitHub-hosted, read-only): publish the tag with the release version and keep it as a zip artifact of the run. The tagged commit already passed the required CI check on `main`, so it isn't tested again. Nothing is attached to the release, which has only GitHub's source archives; a redeploy publishes the tag again.
 2. **Deploy** (the self-hosted Windows runner that hosts IIS): download that artifact, check it against the hash from the package job, back up the current deployment, stop the site, replace its files with the build, and start it
-3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, `/sitemap.xml`, and the main stylesheets, font, and KaTeX; if any fails, restore the backup
+3. Smoke-test `/`, `/projects`, `/heatsimulation`, `/contact`, `/sitemap.xml`, and the main stylesheets, font, and KaTeX; if any step fails, or the run is cancelled, restore the backup
 
 **Keeping pull request code off the server.** The repository is public, so anyone can open a pull request:
 
@@ -163,7 +163,7 @@ Changes reach `main` only through pull requests (merge commit, squash, or rebase
 
 Dependabot opens one grouped pull request a week per ecosystem: NuGet (including the `reportgenerator` tool), npm, and GitHub Actions. It skips major versions of `Microsoft.AspNetCore.*`, `Microsoft.Extensions.*`, and `System.*`, which move with the .NET version. Dependabot alerts and security updates are on, so a pull request for a published advisory arrives without waiting for the weekly run. High and critical NuGet security advisories also fail the build; low and moderate ones are warnings. KaTeX is tracked through `package.json`: after an update, run `npm ci && npm run vendor:katex` to refresh the copy in `wwwroot/lib/katex` (CI fails until you do). The fonts in `wwwroot/fonts` are not tracked.
 
-The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy; the security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflows run with read-only repository permissions (the coverage comment adds permission to comment) and don't persist the checkout token on the runner.
+The server needs the `samelhagdevSMTP` credentials as environment variables. Production sits behind an nginx reverse proxy, which must send `X-Forwarded-Proto`; if nginx runs on another machine, set the `ReverseProxyAddress` environment variable to the IP address it connects from (see `Hosting/ReverseProxy.cs`). The security headers come from the app itself (see `Hosting/SecurityHeaders.cs`). The workflows run with read-only repository permissions (the coverage comment adds permission to comment) and don't persist the checkout token on the runner.
 
 ## Spec-driven development
 
